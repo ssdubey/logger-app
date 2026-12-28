@@ -1,164 +1,310 @@
 # Logger — Architecture Overview
 
-> **Status:** Milestone 1 Baseline (Project Foundation)  
-> **Updated:** 27 December 2026
+> **Status:** Milestone 1 complete; Milestone 2 architecture approved, implementation not started  
+> **Updated:** 28 December 2026
 
-This document describes the architectural design of Logger. Sections covering future milestones
-(database schema, state management, backup adapters) define the target boundaries and will be
-expanded as each milestone is approved and implemented.
+This document describes the architectural design of Logger. It distinguishes implemented foundations from approved future architecture. The detailed Milestone 2 design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
 ---
 
 ## 1. Architecture Principles
 
 1. **Local-first and offline-first:** No app-owned backend. All core workflows execute on-device.
-2. **iOS-first, Android-compatible from day one:** Shared TypeScript/React Native code implements all
-   business rules, data access, validation, and UI. Platform-specific OS integrations live behind
-   interfaces.
-3. **Strict layer separation:** Comparable to clean layered architecture in Java backends
-   (controller/UI → application service → domain model → repository port/adapter → platform adapter).
-4. **Historical data integrity:** Immutable stable IDs, explicit distinction between `null`/missing
-   and recorded `0`/`false`, future-only defaults for configuration changes, and transactional writes.
-5. **Minimal, proven dependencies:** Every major dependency is evaluated and recorded in
-   `docs/DECISIONS.md` before adoption.
-6. **Maintainability over cleverness:** Clear modules, strict TypeScript, enforced import rules, and
-   automated tests.
+2. **iOS-first, Android-compatible from day one:** Shared TypeScript/React Native code implements business rules, data access, validation and UI. Platform-specific OS integrations live behind interfaces.
+3. **Strict layer separation:** Comparable to clean layered architecture in Java backends (presentation → application service → domain model → repository port/adapter → platform adapter).
+4. **Historical data integrity:** Stable identifiers, explicit distinction between missing and recorded values, future-only defaults for configuration changes, snapshots and transactional writes.
+5. **Minimal, proven dependencies:** Every major dependency is evaluated and recorded in `docs/DECISIONS.md` before adoption.
+6. **Maintainability over cleverness:** Clear modules, strict TypeScript, enforced import rules and automated tests.
+7. **No false completion claims:** Architecture approval, implementation and successful verification are tracked separately.
 
 ---
 
 ## 2. Application Layers
 
-```
+```text
 src/
   app/                 Presentation routes (Expo Router file-based navigation)
   components/          Reusable UI components
   theme/               Semantic Light/Dark theme tokens and hooks
   localization/        Centralised UI strings (English baseline, future-locale ready)
-  services/            Platform-independent application services (Milestones 3–7)
-  domain/              Pure TypeScript domain models, validation & calculations (Milestone 2+)
-  data/                Local SQLite schema, migrations & repositories (Milestone 2+)
+  services/            Platform-independent application services and use cases
+  domain/              Pure TypeScript domain models, validation and calculations
+  data/                Local SQLite schema, migrations and repository adapters
   platform/
-    shared/            Cross-platform adapter interfaces & contracts
-    ios/               iOS-only native integration adapters (e.g., security-scoped bookmarks)
-    android/           Android-only native integration adapters (e.g., SAF persisted URIs)
+    shared/            Cross-platform adapter interfaces and contracts
+    ios/               iOS-only native integration adapters
+    android/           Android-only native integration adapters
 ```
+
+### 2.1 Layer responsibilities
+
+| Layer                   | Responsibility                                                             |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `src/app/`              | Navigation and screen composition; keep routes thin                        |
+| `src/components/`       | Reusable presentation components                                           |
+| `src/services/`         | Application use cases, orchestration and transaction boundaries            |
+| `src/domain/`           | Entities, value objects, validation, calculations and repository contracts |
+| `src/data/`             | SQLite implementation, migrations, row mapping and repository adapters     |
+| `src/platform/shared/`  | Shared contracts for native capabilities                                   |
+| `src/platform/ios/`     | iOS-specific implementations                                               |
+| `src/platform/android/` | Android-specific implementations                                           |
 
 ### Analogy for Java Backend Developers
 
-| Mobile / Logger Layer                | Java / Spring Equivalent                                          |
-| ------------------------------------ | ----------------------------------------------------------------- |
-| `src/app/` (Expo Router screens)     | Thin controllers / view handlers                                  |
-| `src/components/`                    | Reusable view templates / UI widgets                              |
-| `src/services/`                      | `@Service` application orchestration & transaction boundaries     |
-| `src/domain/`                        | Plain POJOs, value objects, domain rules (zero framework imports) |
-| `src/data/`                          | `@Repository` interfaces, JDBC/Flyway-style SQLite migrations     |
-| `src/platform/{shared,ios,android}/` | Ports & Adapters (Hexagonal Architecture) for OS capabilities     |
+| Mobile / Logger Layer | Java / Spring Equivalent                                               |
+| --------------------- | ---------------------------------------------------------------------- |
+| `src/app/`            | Thin controllers / view handlers                                       |
+| `src/components/`     | Reusable view templates / UI widgets                                   |
+| `src/services/`       | `@Service` application orchestration and transaction boundaries        |
+| `src/domain/`         | Plain POJOs, value objects and domain rules                            |
+| `src/data/`           | `@Repository` implementations and JDBC/Flyway-style SQLite persistence |
+| `src/platform/`       | Ports and Adapters for operating-system capabilities                   |
 
-### Enforced Import Boundary
+### 2.2 Dependency direction
 
-ESLint enforces `no-restricted-imports` on `src/domain/**/*.{ts,tsx}` so domain code cannot import
-`react`, `react-native`, `expo`, `expo-*`, `@/platform/ios/*`, `@/platform/android/*`, `@/app/*`,
-or `@/components/*`. This keeps business logic fast to unit test in Jest and guaranteed reusable
-across iOS and Android.
+```text
+Presentation
+     |
+     v
+Application / Use Cases
+     |
+     v
+Domain Interfaces
+     ^
+     |
+Data Adapters (SQLite)
+     |
+     v
+SQLite / Expo
+
+Platform adapters implement platform-specific capabilities
+without introducing platform dependencies into the domain.
+```
+
+The domain must not import from `data`, `platform`, `app` or `components`.
+
+### 2.3 Enforced import boundary
+
+ESLint enforces `no-restricted-imports` on `src/domain/**/*.{ts,tsx}` so domain code cannot import `react`, `react-native`, `expo`, `expo-*`, `@/platform/ios/*`, `@/platform/android/*`, `@/app/*` or `@/components/*`.
+
+This keeps business logic independently testable and reusable across iOS and Android.
 
 ---
 
 ## 3. Navigation Architecture
 
-Implemented with **Expo Router** (file-based routing, analogous to URL-mapped routes):
+Implemented with **Expo Router** (file-based routing):
 
-- Root stack: `src/app/_layout.tsx` (wraps `SafeAreaProvider`, `StatusBar`, and `Stack`).
-- Primary four-tab navigation (`src/app/(tabs)/_layout.tsx`) per PRD §10.3 & §15.1:
+- Root stack: `src/app/_layout.tsx` (wraps `SafeAreaProvider`, `StatusBar` and `Stack`).
+- Primary four-tab navigation (`src/app/(tabs)/_layout.tsx`) per PRD §10.3 and §15.1:
   - `index.tsx` → **Daily Log** (default landing screen; no dashboard)
   - `reports.tsx` → **Reports**
   - `activities.tsx` → **Activities**
   - `settings.tsx` → **Settings**
-- Typed routes enabled (`experiments.typedRoutes: true` in `app.json`) so invalid route links fail
-  at compile time.
+- Typed routes enabled (`experiments.typedRoutes: true` in `app.json`).
+
+The navigation shell is implemented. Functional feature screens belong to later milestones.
 
 ---
 
-## 4. Theme, Accessibility, and Localisation
+## 4. Theme, Accessibility and Localisation
 
-- **Theme:** `app.json` configures `userInterfaceStyle: "automatic"`. `src/theme/` exposes semantic
-  Light and Dark color tokens resolved via `useAppTheme()`. Milestone 8 will persist an explicit
-  Light / Dark / System Default override in local storage.
-- **Accessibility:** React Native's default `allowFontScaling` stays enabled, screens use `ScrollView`
-  containers and semantic `accessibilityRole` attributes so OS dynamic text sizes do not clip content.
-- **Localisation:** All user-facing copy lives under `src/localization/` (starting with `en.ts`). No
-  UI strings are hardcoded in components or routes, enabling future locale bundles and device-locale
-  selection without rewriting screens.
+- **Theme:** `app.json` configures `userInterfaceStyle: "automatic"`. `src/theme/` exposes semantic Light and Dark color tokens resolved via `useAppTheme()`. Milestone 8 will persist an explicit Light / Dark / System Default override in local storage.
+- **Accessibility:** React Native's default `allowFontScaling` stays enabled. Screens must use appropriate scroll containers and semantic accessibility attributes so OS dynamic text sizes do not clip content.
+- **Localisation:** All user-facing copy lives under `src/localization/` (starting with `en.ts`). UI strings must not be hardcoded in components or routes.
 
 ---
 
-## 5. Planned Domain, Data, and State Layers (Milestone 2+)
+## 5. Domain, Data and Persistence Architecture
 
-Not yet implemented. To be designed, reviewed, and recorded in `docs/DECISIONS.md` in Milestone 2:
+**Status:** Architecture approved; implementation not started.
 
-- **Domain model:** `Category`, `Activity`, `TrackingField` (Boolean, Numeric, Text, Time),
-  `Schedule`, `DailyActivityEntry` (per-date snapshot), `Session`, `Target` (effective-dated +
-  override), `Shortcut`, `ReportConfiguration`, `UndoEntry`, `DeletedLog`.
-- **Database:** Local SQLite database with versioned migrations and transaction helpers. Schema will
-  avoid platform-specific identifiers so backups and database files remain portable.
-- **Repositories:** Platform-independent interfaces and SQLite implementations.
-- **State management:** Lightweight client state library to be evaluated before adoption.
-- **Validation & forms:** To be evaluated (e.g., React Hook Form + Zod) before adoption.
+The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
+
+### 5.1 Domain model
+
+The domain layer will contain:
+
+- `Category`
+- `Activity`
+- `TrackingField`
+- `ActivitySchedule`
+- `DailyActivityEntry`
+- `DailyEntryFieldSnapshot`
+- `Session`
+- `SessionValue`
+- `Target`
+- `DailyTargetOverride`
+- `Shortcut`
+- `ReportConfiguration`
+- `UndoRecord`
+- Supporting value objects, enums and validation rules.
+
+Important domain rules:
+
+- Categories support unlimited nesting.
+- Activities may exist at the root level without a category.
+- Tracking types are Boolean, Numeric, Text and Time.
+- Multiple sessions per activity per date are supported.
+- Missing values remain distinct from zero, false and empty text.
+- Historical entries preserve activity, category and field snapshots.
+- Schedule and target changes must not silently rewrite history.
+- Shortcut uniqueness is case-insensitive.
+
+### 5.2 Numeric representation
+
+Approved numeric storage uses `numeric_milli INTEGER`.
+
+- User-facing values support negative, zero and positive numbers.
+- Maximum absolute value is 9 trillion.
+- Maximum precision is three decimal places.
+- Excess precision is rejected; input is never silently rounded.
+- The scaled integer is validated against JavaScript's safe integer range.
+
+Predefined unit conversions belong in the domain layer. Custom units remain independent.
+
+### 5.3 Persistence
+
+**Approved:** Expo SQLite is the local persistent source of truth.
+
+- Use versioned, immutable, forward-only migrations.
+- Keep SQL and SQLite-specific details inside `src/data/`.
+- Use parameterised SQL.
+- Enable and validate foreign-key enforcement.
+- Use transactions for logically atomic operations.
+- Store calendar dates as local `YYYY-MM-DD` values.
+- Store audit timestamps in UTC.
+- Preserve historical records and snapshots.
+
+The exact schema and migration implementation must be validated during Milestone 2.
+
+### 5.4 Repository architecture
+
+Use Ports and Adapters:
+
+- Repository contracts belong at the domain/application boundary.
+- SQLite implementations belong in `src/data/sqlite/repositories/`.
+- Mappers translate between database rows and domain models.
+- SQLite-specific types must not leak into the domain.
+
+Application use cases own transaction boundaries for operations spanning multiple repositories.
+
+### 5.5 State management
+
+SQLite is the only persistent source of truth.
+
+Zustand is optional. It may be adopted only if actual UI requirements justify it. UI state such as selected date, expanded categories, filters and temporary editing state must not become a second persistent copy of business data.
+
+### 5.6 Testing architecture
+
+- Pure domain rules are unit-tested independently.
+- Repository persistence is integration-tested.
+- Node 26 built-in `node:sqlite` will be evaluated for repository integration tests.
+- Expo SQLite must receive actual platform smoke tests.
+- The Node driver evaluation must not create a second production persistence implementation.
+- iOS and Android compatibility must be validated.
 
 ---
 
-## 6. Planned Backup & Platform Adapter Architecture (Milestone 7+)
+## 6. Backup and Platform Adapter Architecture (Milestone 7+)
 
-Not yet implemented. Based on validated native SwiftUI and Kotlin PoCs:
+**Status:** Native proof-of-concept work completed; production implementation deferred.
 
-1. **Platform-independent Backup Service (`src/services/`):** Builds a consistent JSON snapshot,
-   serialises with schema/version metadata, generates non-overwriting timestamped filenames
-   (`Logger_Backup_YYYY-MM-DD_HH-mm-ss.json`), and performs full validation prior to restore.
-2. **Destination Adapter Interface (`src/platform/shared/`):** Defines destination selection,
-   permission persistence, capability checks, and non-overwriting file writes.
-   - `src/platform/ios/`: Security-scoped bookmarks and document provider access (including local
-     folders and iCloud Drive).
+Based on native SwiftUI and Kotlin PoCs:
+
+1. **Platform-independent Backup Service (`src/services/`):** Builds a consistent JSON snapshot, serialises with schema/version metadata, generates non-overwriting timestamped filenames (`Logger_Backup_YYYY-MM-DD_HH-mm-ss.json`) and performs full validation prior to restore.
+2. **Destination Adapter Interface (`src/platform/shared/`):** Defines destination selection, permission persistence, capability checks and non-overwriting file writes.
+   - `src/platform/ios/`: Security-scoped bookmarks and document provider access, including local folders and iCloud Drive.
    - `src/platform/android/`: Storage Access Framework (SAF) persisted content URIs.
-3. **Scheduling Abstraction (`src/platform/shared/`):** Separate from backup generation so OS
-   background deferral never couples to or corrupts backup creation.
+3. **Scheduling Abstraction (`src/platform/shared/`):** Separate from backup generation so OS background deferral never couples to or corrupts backup creation.
 
-> Deferred capabilities: Google Drive SDK integration, other cloud providers, and complete scheduled
-> background execution with reboot testing.
+Deferred capabilities:
+
+- Google Drive SDK integration.
+- Other cloud-provider integrations.
+- Complete scheduled background execution with reboot testing.
+
+Background execution is OS-dependent and best-effort. Exact execution time cannot be guaranteed.
 
 ---
 
-## 7. Data Flow (Target)
+## 7. Data Flow
 
-```
+Target flow:
+
+```text
 User Interaction (Screen)
-  → Application Service (validates, opens DB transaction)
-    → Domain Logic (precision rules, unit conversion, aggregation, status calculation)
-    → Repository (SQLite persistence, snapshot & undo recording)
-  ← Updated State / UI feedback (auto-save indicator, accessible errors)
+  → Application Service / Use Case
+    → Domain Validation and Business Rules
+      → Repository Interface
+        → SQLite Repository Adapter
+          → SQLite Database
+    ← Result / Domain Error
+  ← Updated UI State and Feedback
 ```
 
----
-
-## 8. Error Handling & Security Considerations
-
-- **Current baseline (Milestone 1):** Strict TypeScript (`strict`, `noUncheckedIndexedAccess`,
-  `noImplicitOverride`), no network calls, no credentials, no analytics or telemetry SDKs.
-- **Planned:**
-  - Rely on platform device security (iOS Data Protection, Android file-based encryption) in v1.
-  - Explicit error boundaries and non-destructive failure handling for backup/import/export.
-  - Disclose clearly that JSON backup files are not app-encrypted in v1.
-  - Never log personal observations or activity names in diagnostic payloads (opt-in crash/perf
-    diagnostics remain disabled by default).
+For multi-entity operations, the application use case owns the transaction boundary. The UI must not execute SQL directly.
 
 ---
 
-## 9. Cross-Platform Compatibility & Build Strategy
+## 8. Error Handling and Security Considerations
 
-- **Expo Continuous Native Generation (CNG):** `/ios` and `/android` are generated on demand by
-  `expo prebuild` and ignored in Git. Native configuration is declared in `app.json` and Expo config
-  plugins rather than hand-edited Xcode/Gradle files.
-- **Why Expo development builds (not Expo Go):** Expo Go ships a fixed set of native modules and
-  cannot host custom Swift/Kotlin adapters (security-scoped bookmarks, SAF persistent permissions,
-  background tasks). Development builds compile a custom dev client containing the exact native
-  modules Logger requires.
-- **Android readiness check:** All dependencies selected in Milestone 1 explicitly support both iOS
-  and Android. No Apple-only APIs are referenced in shared code.
+### Current baseline (Milestone 1)
+
+- Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`).
+- No app-owned backend or network dependency.
+- No credentials.
+- No analytics or telemetry SDKs.
+
+### Planned
+
+- Rely on platform device security (iOS Data Protection and Android file-based encryption) in v1.
+- Use explicit error boundaries and non-destructive failure handling for backup/import/export.
+- Disclose clearly that JSON backup files are not app-encrypted in v1.
+- Never log personal observations or activity names in diagnostic payloads.
+- Opt-in crash/performance diagnostics remain disabled by default.
+- Avoid logging raw SQL parameters that may contain personal data.
+
+---
+
+## 9. Cross-Platform Compatibility and Build Strategy
+
+- **Expo Continuous Native Generation (CNG):** `/ios` and `/android` are generated on demand by `expo prebuild` and ignored in Git. Native configuration is declared in `app.json` and Expo config plugins rather than hand-edited Xcode/Gradle files.
+- **Why Expo development builds (not Expo Go):** Expo Go ships a fixed set of native modules and cannot host custom native adapters needed for persistent folder access and future background work. Development builds compile a custom dev client containing the native modules Logger requires.
+- **Android readiness:** All shared business logic and data contracts must remain platform-independent. No Apple-only APIs may be referenced in shared code.
+- **Database parity:** SQLite features, migrations, transaction behaviour and persistence must be validated on both platforms.
+- **iOS-first does not mean iOS-only:** Architecture decisions must not force a later Android rewrite.
+
+---
+
+## 10. Architecture Decision Records
+
+Consequential decisions are recorded in `docs/DECISIONS.md`.
+
+Accepted decisions currently include:
+
+- React Native + TypeScript + Expo development builds.
+- Expo Router with four primary tabs.
+- Strict TypeScript and enforced domain boundaries.
+- Minimal dependency policy.
+- ESLint, Prettier and Jest toolchain.
+- Centralised localisation and semantic theme tokens.
+- CocoaPods installation for native iOS builds.
+- Expo-compatible optional peer dependency overrides.
+- UUIDv4 identifiers through an injectable interface.
+- Numeric milli-unit storage and approved numeric range.
+- Expo SQLite, versioned migrations and Ports and Adapters.
+- Node built-in SQLite evaluation for tests.
+- Zustand remaining optional.
+
+---
+
+## 11. Implementation Status
+
+The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.md`.
+
+Milestone 1 — Project Foundation is complete and verified.
+
+Milestone 2 — Architecture and Data Foundation has an approved design but no application code or persistence dependencies have been implemented yet.
+
+Do not infer implementation completion from this architecture document.

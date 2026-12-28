@@ -1,48 +1,126 @@
 # Logger — Implementation Status Tracker
 
-> **Last updated:** 2026-12-27  
-> **Current milestone:** Milestone 1 — Project Foundation
+> **Last updated:** 2026-12-28  
+> **Current milestone:** Milestone 2 — Architecture and Data Foundation  
+> **Milestone 1:** Complete and verified  
+> **Milestone 2 architecture:** Approved; implementation not started
 
 Statuses: `Not started` | `In progress` | `Implemented` | `Tested` | `Deferred` | `Blocked`
+
+**Status policy:** `Implemented` means the code or documentation exists. `Tested` means the relevant verification was actually executed and passed. Architecture approval alone does not make an implementation item complete.
 
 ---
 
 ## Milestone 1 — Project Foundation
 
-| Feature / Area                          | Status      | Details & Files                                                                                                                                                                                                            | Tests                                                                                                                          | Remaining Work / Gaps                                                            |
-| --------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Repository & environment inspection     | Tested      | Audited Node 26.9.0, npm 12.2.0, Git 2.54.0, Xcode 27.3, iOS 27.3 simulators, Android SDK (`ANDROID_HOME`), Android Studio JBR, Homebrew. Found CocoaPods (`pod`) missing and `.gitignore` using a Visual Studio template. | N/A                                                                                                                            | CocoaPods needed for `expo run:ios` (ADR-007)                                    |
-| Expo + RN + TypeScript scaffold         | Tested      | Expo SDK 58 (`~58.1.5`), RN `0.88.2`, React `19.3.0`, `expo-dev-client`, strict `tsconfig.json`, trimmed dependencies, CNG `.gitignore`.                                                                                   | `expo config --type public` passed; `typecheck` passed (0 errors); iOS & Android Hermes bundles exported cleanly (2.9 MB each) | Native iOS/Android binary compilation pending CocoaPods / Milestone 9            |
-| Four-tab navigation foundation          | Tested      | Expo Router under `src/app/`: Daily Log (`index.tsx`), Reports (`reports.tsx`), Activities (`activities.tsx`), Settings (`settings.tsx`).                                                                                  | Bundled in both iOS & Android exports; `typecheck` and `lint` passed                                                           | Functional screens in Milestones 3–8; runtime simulator launch pending CocoaPods |
-| Centralised localisation & theme tokens | Tested      | `src/localization/en.ts`, `src/theme/`, `ScreenPlaceholder.tsx`.                                                                                                                                                           | 2/2 Jest suites, 3/3 tests passed (`localization.test.ts`, `ScreenPlaceholder.test.tsx`)                                       | User-selectable theme persistence in Milestone 8                                 |
-| Architectural layer boundaries          | Implemented | `src/domain/`, `src/data/`, `src/services/`, `src/platform/{shared,ios,android}/` with ESLint `no-restricted-imports` rule for `src/domain/**`.                                                                            | `npm run lint` passed (0 errors, 0 warnings)                                                                                   | Domain models & DB in Milestone 2                                                |
-| Lint, format, and test toolchain        | Tested      | ESLint 9 (`eslint-config-expo/flat`), Prettier 3, Jest 30 (`jest-expo`), `@testing-library/react-native` 14.                                                                                                               | `typecheck`, `lint`, `format:check`, and `test` all passed                                                                     | Maintain on every task                                                           |
-| Documentation suite                     | Implemented | `README.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/CHANGELOG.md`.                                                                                             | `format:check` passed                                                                                                          | Keep updated at every milestone/session                                          |
-| Native iOS development build launch     | Tested      | Installed CocoaPods `1.17.0` via Homebrew (ADR-007); pinned Expo SDK 58 optional peer overrides (ADR-008); built & launched `Logger.app` (`com.logger.personal`) on iPhone 18 Pro (iOS 27.3) Simulator.                    | `npm run ios` compiled cleanly; Metro bundled 1,405 modules; screenshot verified `Daily Log` launch                            | Ready for Milestone 2                                                            |
-| Android compatibility baseline          | Tested      | All dependencies support Android; no Apple-only APIs in shared code.                                                                                                                                                       | `expo export --platform android` succeeded (2.9 MB Hermes bundle)                                                              | Full Android build & SAF validation in Milestone 9                               |
+| Feature / Area                            | Status      | Details & Files                                                                                                                            | Tests / Verification                                                          | Remaining Work / Gaps                                               |
+| ----------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Repository and environment inspection     | Tested      | Audited Node 26.9.0, npm 12.2.0, Git 2.54.0, Xcode 27.3, iOS 27.3 simulators, Android SDK, Android Studio JBR, Homebrew and CocoaPods      | Environment inspected                                                         | Recheck only when environment changes                               |
+| Expo + RN + TypeScript scaffold           | Tested      | Expo SDK 58 (`~58.1.5`), RN `0.88.2`, React `19.3.0`, `expo-dev-client`, strict `tsconfig.json`, trimmed dependencies and CNG `.gitignore` | Expo config passed; typecheck passed; iOS and Android Hermes bundles exported | Native dependencies added in future milestones require fresh builds |
+| Four-tab navigation foundation            | Tested      | Expo Router under `src/app/`: Daily Log, Reports, Activities and Settings                                                                  | Bundled in iOS and Android exports; typecheck and lint passed                 | Functional screens in later milestones                              |
+| Centralised localisation and theme tokens | Tested      | `src/localization/en.ts`, `src/theme/`, `ScreenPlaceholder.tsx`                                                                            | 2/2 Jest suites and 3/3 tests passed                                          | User-selectable theme persistence in Milestone 8                    |
+| Architectural layer boundaries            | Implemented | `src/domain/`, `src/data/`, `src/services/`, `src/platform/{shared,ios,android}/`; ESLint domain import restriction                        | `npm run lint` passed                                                         | Actual domain models and persistence in Milestone 2                 |
+| Lint, format and test toolchain           | Tested      | ESLint 9, Prettier 3, Jest 30 (`jest-expo`), React Native Testing Library 14                                                               | Typecheck, lint, format check and tests passed                                | Maintain on every task                                              |
+| Documentation suite                       | Implemented | README, PRD, architecture, ADRs, implementation status and changelog                                                                       | Format check passed at the time of verification                               | Keep updated as milestones progress                                 |
+| Native iOS development build launch       | Tested      | CocoaPods `1.17.0` installed via Homebrew; Expo SDK 58 peer dependency overrides; app launched on iPhone 18 Pro simulator                  | `npm run ios` compiled; Metro bundled; Daily Log placeholder rendered         | Rebuild when native dependencies change                             |
+| Android compatibility baseline            | Tested      | Shared dependencies selected for Android; no Apple-only APIs in shared code                                                                | Expo Android export succeeded                                                 | Full Android build, SQLite and SAF validation in Milestones 2 and 9 |
+
+### Milestone 1 verification record
+
+Verified on 2026-12-27:
+
+- `pod --version`: `1.17.0`
+- `npm run typecheck`: passed, 0 errors
+- `npm run lint`: passed, 0 errors and 0 warnings
+- `npm run format:check`: passed
+- `npm test -- --watchAll=false`: passed, 2/2 suites and 3/3 tests
+- `EXPO_OFFLINE=1 npx expo config --type public`: passed
+- `EXPO_OFFLINE=1 npx expo export --platform ios`: passed
+- `EXPO_OFFLINE=1 npx expo export --platform android`: passed
+- `npx expo prebuild --platform ios --clean`: passed
+- `npm run ios`: native build and simulator launch succeeded
+
+These results describe the Milestone 1 baseline. They do not imply that Milestone 2 code has been implemented or tested.
 
 ---
 
-## Upcoming Milestones (PRD v2.0 Mapped)
+## Milestone 2 — Architecture and Data Foundation
 
-| Milestone                                       | Scope                                                                                                                                                                                 | Status      |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Milestone 2 — Architecture & data foundation    | Domain models, stable IDs, SQLite schema & migrations, repositories, state management, unit/integration tests                                                                         | Not started |
-| Milestone 3 — Category & activity management    | Unlimited-depth categories, activities, tracking fields, reorder, duplicate, archive/restore, delete, hierarchy/flat views                                                            | Not started |
-| Milestone 4 — Daily logging                     | Recurring schedules, daily snapshots, date navigation, Boolean/Numeric/Text/Time fields, shortcuts, multi-session inline editing, auto-save, daily list duplication                   | Not started |
-| Milestone 5 — Targets & calculations            | Effective-dated targets, daily overrides, manual status overrides, unit conversions, aggregation & completion rules                                                                   | Not started |
-| Milestone 6 — Search, reports & data management | Search, filters, global report layout, charts, Summary/Detailed PDF, CSV/Excel/JSON export & strict ID import, Recently Deleted (30 days), Undo (10 ops), bulk ops, Delete All        | Not started |
-| Milestone 7 — Backup & restore                  | Platform-independent backup service, timestamped non-overwriting JSON backups, iOS & Android destination adapters, validated full restore                                             | Not started |
-| Milestone 8 — UI refinement & release readiness | Visual polish, persisted Light/Dark/System themes, accessibility/dynamic text audit, onboarding walkthrough, storage management, opt-in diagnostics evaluation, production build prep | Not started |
-| Milestone 9 — Android validation & completion   | Android dev build, SAF adapter, DB/UI validation, background scheduling feasibility, regression tests                                                                                 | Not started |
+**Architecture status:** Approved on 2026-12-28.  
+**Implementation status:** Not started.
+
+| Feature / Area                   | Status      | Approved Direction / Planned Work                                                           | Verification Required                                                         |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Domain model                     | Not started | Pure TypeScript entities, value objects, enums and domain rules                             | Domain unit tests; no framework/platform imports                              |
+| Numeric representation           | Not started | `numeric_milli INTEGER`; range ±9 trillion; maximum three decimals; reject excess precision | Boundary, precision, negative, zero and safe-integer tests                    |
+| Identifier generation            | Not started | UUIDv4 through injectable `IdGenerator` interface                                           | UUID validity, uniqueness behaviour and deterministic test injection          |
+| Unit catalogue and conversion    | Not started | Central predefined unit catalogue; custom units independent                                 | Compatibility, conversion, precision and aggregation tests                    |
+| Expo SQLite dependency           | Not started | Expo SQLite approved as production persistence direction                                    | Verify Expo SDK compatibility and actual API behaviour                        |
+| Database initialization          | Not started | Shared database bootstrap and connection configuration                                      | Database creation and foreign-key enforcement on iOS and Android              |
+| Versioned migrations             | Not started | Immutable, forward-only migration sequence                                                  | Fresh install, upgrade, rollback and migration failure tests                  |
+| Initial logical schema           | Not started | Tables and constraints described in Milestone 2 architecture reference                      | Foreign keys, unique constraints, value checks and historical references      |
+| Repository contracts             | Not started | Ports and Adapters; database-independent interfaces                                         | Domain/application boundary review                                            |
+| SQLite repositories              | Not started | SQLite implementations and row mappers in `src/data/`                                       | Round-trip persistence and constraint error tests                             |
+| Transaction management           | Not started | Application use cases own multi-repository transactions                                     | Atomic commit and rollback tests                                              |
+| Node built-in SQLite evaluation  | Not started | Evaluate Node 26 `node:sqlite` for repository integration tests                             | Confirm API, transaction and SQL compatibility; avoid unnecessary abstraction |
+| Expo SQLite platform smoke tests | Not started | Test actual production SQLite adapter                                                       | iOS database create/insert/query/update/rollback; Android validation          |
+| UI state management              | Not started | Zustand optional; only adopt if actual UI need justifies it                                 | Compare real UI needs with Context/local state                                |
+| Documentation reconciliation     | In progress | Architecture, ADRs, README and tracker updated to approved direction                        | Review replacement files and keep status accurate                             |
+
+### Milestone 2 implementation sequence
+
+| Step | Deliverable                                                 | Status      |
+| ---- | ----------------------------------------------------------- | ----------- |
+| 1    | Domain enums, entities and value types                      | Not started |
+| 2    | Validation rules, numeric representation and ID abstraction | Not started |
+| 3    | Unit catalogue and conversion foundation                    | Not started |
+| 4    | SQLite initialization and migration runner                  | Not started |
+| 5    | Initial schema and constraints                              | Not started |
+| 6    | Repository interfaces and SQLite implementations            | Not started |
+| 7    | Transaction management and application use-case boundary    | Not started |
+| 8    | Domain and SQLite integration tests                         | Not started |
+| 9    | iOS persistence smoke test                                  | Not started |
+| 10   | Android compatibility validation                            | Not started |
+| 11   | Documentation and implementation-status update              | Not started |
+
+No Milestone 3 UI work should be mixed into this milestone.
+
+---
+
+## Upcoming Milestones
+
+| Milestone                                         | Scope                                                                                                                                                                                        | Status      |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Milestone 3 — Category and activity management    | Unlimited-depth categories, activities, tracking fields, reorder, duplicate, archive/restore, delete, hierarchy/flat views                                                                   | Not started |
+| Milestone 4 — Daily logging                       | Recurring schedules, daily snapshots, date navigation, Boolean/Numeric/Text/Time fields, shortcuts, multi-session inline editing, auto-save, daily list duplication                          | Not started |
+| Milestone 5 — Targets and calculations            | Effective-dated targets, daily overrides, manual status overrides, unit conversions, aggregation and completion rules                                                                        | Not started |
+| Milestone 6 — Search, reports and data management | Search, filters, global report layout, charts, Summary/Detailed PDF, CSV/Excel/JSON export and strict ID import, Recently Deleted (30 days), Undo (10 ops), bulk operations, Delete All      | Not started |
+| Milestone 7 — Backup and restore                  | Platform-independent backup service, timestamped non-overwriting JSON backups, iOS and Android destination adapters, validated full restore                                                  | Not started |
+| Milestone 8 — UI refinement and release readiness | Visual polish, persisted Light/Dark/System themes, accessibility/dynamic text audit, onboarding walkthrough, storage management, opt-in diagnostics evaluation, production build preparation | Not started |
+| Milestone 9 — Android validation and completion   | Android development build, SAF adapter, database/UI validation, background scheduling feasibility, regression tests                                                                          | Not started |
 
 ---
 
 ## Deferred Features
 
-| Capability                                            | Status   | Notes                                                                 |
-| ----------------------------------------------------- | -------- | --------------------------------------------------------------------- |
-| Google Drive SDK backup destination                   | Deferred | Parked per Master Prompt §6; not blocking core development            |
-| Other cloud-provider integrations                     | Deferred | Parked per Master Prompt §6                                           |
-| Complete scheduled background backup & reboot testing | Deferred | OS-dependent best-effort timing; isolated behind scheduling interface |
-| Application-level encryption & app lock               | Deferred | Explicitly excluded from initial release (PRD §2.2, §14.1)            |
+| Capability                                              | Status   | Notes                                                                        |
+| ------------------------------------------------------- | -------- | ---------------------------------------------------------------------------- |
+| Google Drive SDK backup destination                     | Deferred | Parked; not blocking core development                                        |
+| Other cloud-provider integrations                       | Deferred | Parked                                                                       |
+| Complete scheduled background backup and reboot testing | Deferred | OS-dependent best-effort timing; isolated behind scheduling interface        |
+| Application-level encryption and app lock               | Deferred | Explicitly excluded from initial release                                     |
+| Zustand                                                 | Optional | No dependency until actual UI requirements justify it                        |
+| Additional SQLite test package                          | Deferred | Consider only if Node built-in SQLite evaluation fails to meet testing needs |
+| React Hook Form                                         | Deferred | Evaluate when forms are implemented                                          |
+| Zod                                                     | Deferred | Evaluate against domain validation needs                                     |
+
+---
+
+## Implementation Rules
+
+1. Update this tracker when work is actually implemented or tested.
+2. Do not mark a task `Tested` without an executed verification result.
+3. Record important test commands and outcomes.
+4. Keep architecture approval separate from implementation status.
+5. If a design change is required, update the relevant ADR and architecture reference.
+6. Do not begin the next milestone until the current milestone's completion criteria are met and the product owner approves proceeding.

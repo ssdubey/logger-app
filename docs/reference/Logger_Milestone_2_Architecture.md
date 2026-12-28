@@ -1,6 +1,7 @@
+
 # Logger — Milestone 2 Architecture and Data Foundation
 
-> **Status:** Proposed — pending product-owner approval  
+> **Status:** Architecture approved for implementation; implementation not started  
 > **Date:** 28 December 2026  
 > **Scope:** Domain model, local database, persistence boundaries and data-integrity foundation  
 > **Supersedes:** Nothing. This document refines the original Antigravity proposal; the original is retained unchanged as a reference.
@@ -11,13 +12,15 @@
 
 Milestone 2 establishes the domain and persistence foundation for Logger.
 
-The objective is to create a reliable, platform-independent data model that can support the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
+The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
+
+The architecture direction and the five consequential decisions recorded in Section 19 have been approved. Implementation has not started. Detailed SQL, migration definitions, interfaces and dependency versions must still be validated during implementation.
 
 ### 1.1 In scope
 
 - Pure TypeScript domain models and value types.
 - Domain validation and business rules.
-- Stable identifier generation.
+- Stable identifier generation through an injectable interface.
 - SQLite database setup using Expo SQLite.
 - Initial schema and versioned migration mechanism.
 - Repository interfaces and SQLite implementations.
@@ -25,6 +28,7 @@ The objective is to create a reliable, platform-independent data model that can 
 - Automated domain and persistence tests.
 - A minimal application-level persistence bootstrap.
 - Evaluation of lightweight UI state management.
+- Evaluation of Node 26 built-in SQLite for repository integration tests.
 
 ### 1.2 Out of scope
 
@@ -52,12 +56,13 @@ The following principles are mandatory for Milestone 2 and subsequent developmen
 2. **Cross-platform:** Domain logic, schema, repositories and business rules must work consistently on iOS and Android.
 3. **Platform isolation:** React Native, Expo and native platform APIs must not leak into domain logic.
 4. **Historical integrity:** Changes to current configuration must not silently alter historical logs, actual values or targets.
-5. **Explicit empty states:** No recorded value must remain distinguishable from zero, false, Not Done and an empty text value.
+5. **Explicit empty states:** No recorded value must remain distinguishable from zero, false, Not Done and an explicitly recorded empty text value.
 6. **Atomic persistence:** Related data changes must commit together or fail together.
 7. **Minimal dependencies:** Add a library only when its value is justified.
 8. **Testability:** Business rules must be independently testable without a running mobile application.
 9. **Recoverability:** Deletion, undo, migrations and restore must preserve data integrity.
 10. **Stable contracts:** Repository and domain interfaces should not expose SQLite-specific types.
+11. **Implementation transparency:** A proposed schema, interface or test plan must never be described as implemented or tested until it actually is.
 
 ---
 
@@ -152,7 +157,7 @@ Properties:
 - `createdAt`
 - `updatedAt`
 
-**Confirmed:** Activities can exist at the root level without belonging to a category.
+**Approved:** Activities can exist at the root level without belonging to a category.
 
 Rules:
 
@@ -306,7 +311,7 @@ A missing value must never be represented by a special numeric value or an empty
 
 ### 3.9 Targets
 
-Two concepts are required:
+Two concepts are required.
 
 **Default Target**
 
@@ -354,7 +359,7 @@ Stores application preferences and metadata that do not belong in dedicated doma
 
 ### 4.1 Storage representation
 
-**Confirmed:** Numeric values use `numeric_milli INTEGER`.
+**Approved:** Numeric values use `numeric_milli INTEGER`.
 
 The stored integer represents the original value multiplied by 1,000.
 
@@ -375,19 +380,18 @@ This provides exact storage for values with up to three decimal places without s
 - Accept no more than three fractional digits.
 - Reject excess precision; never silently round user input.
 - Validate range before persistence.
-- Convert the validated decimal input to an integer milli-unit representation.
+- Convert validated decimal input to an integer milli-unit representation.
+- Validate the scaled integer against JavaScript's safe integer range before persistence.
 
-SQLite INTEGER is a signed 64-bit integer. JavaScript's safe integer range is narrower.
-
-For predictable behaviour across JavaScript and SQLite, the proposed application-level limit is:
+**Approved numeric range:**
 
 ```text
 -9,000,000,000,000 <= numeric value <= 9,000,000,000,000
 ```
 
-The corresponding stored milli-value must remain within JavaScript's safe integer range.
+The corresponding stored milli-value must remain within JavaScript's safe integer range. At the approved maximum, the scaled value is 9,000,000,000,000,000, which is within `Number.MAX_SAFE_INTEGER`.
 
-**Status:** Recommended limit; confirm before implementation.
+SQLite INTEGER is a signed 64-bit integer. The application-level limit is intentionally narrower to preserve predictable behaviour in JavaScript.
 
 ### 4.3 Unit conversion
 
@@ -411,7 +415,7 @@ Rules:
 6. Aggregation should use exact integer/rational arithmetic where practical.
 7. Rounding should occur only at the presentation boundary according to an explicit display rule.
 
-**Recommendation:** Use `BigInt`-based rational arithmetic inside the domain layer for conversion and aggregation where necessary. Do not store `BigInt` directly in SQLite; persist the original integer milli-value and unit code.
+**Implementation recommendation:** Evaluate `BigInt`-based rational arithmetic inside the domain layer for conversion and aggregation where necessary. Do not store `BigInt` directly in SQLite; persist the original integer milli-value and unit code. This arithmetic approach remains an implementation detail to validate, not a separately approved dependency decision.
 
 ---
 
@@ -419,9 +423,9 @@ Rules:
 
 SQLite is the persistent source of truth.
 
-**Recommended database library:** `expo-sqlite`, installed using the version compatible with the project's Expo SDK through Expo's dependency tooling.
+**Approved database library direction:** `expo-sqlite`, installed using the version compatible with the project's Expo SDK through Expo's dependency tooling.
 
-The schema below describes the logical design. Exact SQL, migration files and index definitions will be created only after this document is approved.
+The schema below describes the approved logical design direction. Exact SQL, migration files, index definitions and database constraints must be validated during implementation. Do not treat this document as an already implemented schema.
 
 ### 5.1 Database-wide rules
 
@@ -472,7 +476,7 @@ Indexes:
 - `(category_id, sort_order)`
 - `(archived_at, deleted_at)`
 
-A nullable `category_id` is intentional and confirmed.
+A nullable `category_id` is intentional and approved.
 
 ### 5.4 `tracking_fields`
 
@@ -716,7 +720,7 @@ Constraint:
 
 - Unique `normalized_code`.
 
-**Confirmed:** Shortcut uniqueness is case-insensitive.
+**Approved:** Shortcut uniqueness is case-insensitive.
 
 Normalization should be centralised in the domain layer. The database must enforce uniqueness on the normalized representation so that `wu` and `WU` cannot coexist.
 
@@ -780,8 +784,6 @@ Schedule behaviour is important because the Daily Log is a historical record, no
 
 ### 6.1 Schedule precedence
 
-Proposed rule:
-
 1. Determine the schedule version effective on the requested date.
 2. If an explicit date exception exists, use its inclusion/exclusion value.
 3. Otherwise, use the recurring weekday rule.
@@ -809,7 +811,7 @@ Daily entry generation must:
 - Future dates may be generated using the new version.
 - If a user explicitly chooses to apply a schedule change to existing future dates, that must be a separate, deliberate operation with defined undo behaviour.
 
-**Status:** Precedence and versioning are recommended architecture rules. The explicit future-date reapplication workflow can be implemented in a later milestone.
+The explicit future-date reapplication workflow can be implemented in a later milestone.
 
 ---
 
@@ -876,7 +878,7 @@ It must clear all application-owned local data and return the application to its
 
 ## 9. Identifier Strategy
 
-**Recommendation: UUIDv4 identifiers stored as TEXT.**
+**Approved:** UUIDv4 identifiers stored as TEXT.
 
 Reasons:
 
@@ -894,13 +896,11 @@ export interface IdGenerator {
 }
 ```
 
-The implementation will use a supported Expo-compatible cryptographically secure UUID generator.
+The implementation will use a supported Expo-compatible cryptographically secure UUID generator. The exact API/package compatibility must be verified against the installed Expo SDK before implementation.
 
 Domain logic and repositories must not generate IDs independently using platform-specific APIs.
 
 Tests should inject a deterministic ID generator.
-
-**Status:** Recommended; pending approval.
 
 ---
 
@@ -936,7 +936,7 @@ Use SQLite transaction semantics appropriate to the migration operation. The imp
 
 JSON backup compatibility will later use schema-version metadata. Restore must validate compatibility before replacing existing data.
 
-**Recommendation:** Keep migration definitions small, explicit and easy to inspect. Do not introduce a separate migration framework unless the native implementation demonstrates a genuine need.
+Keep migration definitions small, explicit and easy to inspect. Do not introduce a separate migration framework unless the native implementation demonstrates a genuine need.
 
 ---
 
@@ -1031,7 +1031,7 @@ The application must not maintain a second independently persisted copy of all a
 - React Context and `useReducer`.
 - Zustand.
 
-**Recommendation:** Evaluate Zustand for lightweight UI state, but do not make it mandatory for the data layer.
+**Approved direction:** Zustand is optional. Adopt it only if actual UI requirements demonstrate a clear benefit over React Context and local component state.
 
 Potential UI state:
 
@@ -1046,7 +1046,7 @@ Persistent business data must be loaded from and saved to repositories.
 
 If Zustand is adopted, components should subscribe to focused selectors to avoid unnecessary re-renders.
 
-**Status:** Pending implementation evaluation. No dependency should be installed solely because it appears in the original proposal.
+No Zustand dependency should be installed solely because it appears in the original proposal.
 
 ---
 
@@ -1158,15 +1158,17 @@ Cover:
 
 ### 14.3 Test database driver
 
-The current Node environment is Node 26.
+The current development environment uses Node 26.
 
-**Recommendation:** Evaluate Node's built-in `node:sqlite` for repository integration tests, behind a small database-driver boundary if needed.
+**Approved:** Evaluate Node's built-in `node:sqlite` for repository integration tests.
+
+The evaluation must establish whether it can support the required SQL, transaction behaviour and repository test setup without introducing a complicated abstraction or a second production persistence implementation.
 
 Do not add a second SQLite package merely for testing unless the built-in driver proves unsuitable.
 
 The production implementation must still use Expo SQLite.
 
-If sharing the SQL/repository implementation between Node tests and Expo requires an overly complicated abstraction, prefer simpler production code and test the actual Expo implementation through an iOS integration smoke test.
+If sharing the SQL/repository implementation between Node tests and Expo requires an overly complicated abstraction, prefer simpler production code and test the actual Expo implementation through platform smoke tests.
 
 ### 14.4 Platform tests
 
@@ -1210,16 +1212,16 @@ The existing iOS-first strategy does not permit architecture choices that force 
 
 ## 16. Dependency Decisions
 
-| Dependency / Technology | Proposed decision | Status |
+| Dependency / Technology | Decision | Status |
 |---|---|---|
-| Expo SQLite | Local persistent database | Recommended |
-| Expo Crypto | Secure UUID generation | Recommended |
-| Zustand | Lightweight UI state | Pending evaluation |
+| Expo SQLite | Local persistent database | Approved direction; implementation pending |
+| Expo-compatible UUID generation | Secure UUIDv4 generation | Approved approach; exact API/package verification pending |
+| Zustand | Lightweight UI state | Optional; adopt only if justified by actual UI needs |
 | React Hook Form | Form management | Deferred until UI milestone |
 | Zod | Runtime validation | Evaluate against existing validation needs |
-| Node built-in SQLite | Repository integration testing | Recommended for evaluation |
+| Node built-in SQLite | Repository integration testing | Approved for evaluation; feasibility not yet proven |
 | Additional SQLite test package | Avoid unless necessary | Not approved |
-| Migration framework | Do not add initially | Recommended |
+| Migration framework | Do not add initially | Preferred approach |
 | Cloud/backend database | Not required | Excluded |
 
 Before installing dependencies:
@@ -1233,7 +1235,7 @@ Before installing dependencies:
 
 ## 17. Milestone 2 Implementation Sequence
 
-After architecture approval, implement in small, reviewable increments.
+Implement in small, reviewable increments.
 
 | Step | Deliverable |
 |---|---|
@@ -1259,37 +1261,37 @@ No Milestone 3 UI work should be mixed into this milestone.
 
 | Decision | Status | Notes |
 |---|---|---|
-| Activities may exist at root level | **Confirmed** | `category_id` nullable |
-| Shortcut uniqueness is case-insensitive | **Confirmed** | Unique normalized code |
-| Numeric storage uses `numeric_milli INTEGER` | **Confirmed** | Three decimal places |
-| Pure TypeScript domain layer | **Approved direction** | Existing architecture principle |
-| SQLite as local source of truth | **Approved direction** | Existing project direction |
-| Expo SQLite implementation | Recommended | Verify SDK compatibility |
-| UUIDv4 IDs | Recommended | Awaiting explicit approval |
-| `BigInt`/rational conversion arithmetic | Recommended | Avoid floating-point drift |
-| Numeric maximum ±9 trillion | Recommended | Awaiting approval |
-| Versioned immutable migrations | Recommended | Awaiting approval |
-| Ports and Adapters repositories | Recommended | Awaiting approval |
-| Zustand | Pending evaluation | Not required for persistence |
-| Node built-in SQLite for tests | Recommended for evaluation | Verify driver feasibility |
-| Historical category-path snapshot | Recommended | Preserve hierarchy meaning |
-| Session values reference field snapshots | Recommended | Enforce historical consistency |
-| Schedule versioning and date exceptions | Recommended | Preserve generated entries |
-| 30-day log recovery metadata | Required by PRD | Implementation details proposed |
+| Activities may exist at root level | Approved | `category_id` nullable |
+| Shortcut uniqueness is case-insensitive | Approved | Unique normalized code |
+| Numeric storage uses `numeric_milli INTEGER` | Approved | Three decimal places |
+| Numeric range maximum absolute value ±9 trillion | Approved | Reject excess precision; no rounding |
+| Pure TypeScript domain layer | Approved direction | Existing architecture principle |
+| SQLite as local source of truth | Approved direction | Existing project direction |
+| Expo SQLite implementation | Approved direction | Verify SDK compatibility during implementation |
+| UUIDv4 IDs | Approved | Injectable ID-generation interface |
+| `BigInt`/rational conversion arithmetic | Recommended | Validate implementation complexity |
+| Versioned immutable migrations | Approved direction | Implementation pending |
+| Ports and Adapters repositories | Approved direction | Implementation pending |
+| Zustand | Optional | Only if actual UI need is demonstrated |
+| Node built-in SQLite for tests | Approved for evaluation | Feasibility not yet established |
+| Historical category-path snapshot | Design requirement | Preserve hierarchy meaning |
+| Session values reference field snapshots | Design requirement | Enforce historical consistency |
+| Schedule versioning and date exceptions | Design direction | Preserve generated entries |
+| 30-day log recovery metadata | Required by PRD | Implementation details to validate |
 
 ---
 
-## 19. Approval Required Before Implementation
+## 19. Approval Record
 
-The following decisions are the remaining consequential choices.
+The following consequential decisions were explicitly reviewed and approved by the product owner.
 
-1. **UUIDv4 identifiers:** Approve UUIDv4 strings for all entity IDs, generated through an injectable ID-generation interface? - Approved
-2. **Numeric range:** Approve the proposed maximum absolute numeric value of 9 trillion, with up to three decimal places? - Approved
-3. **Persistence architecture:** Approve Expo SQLite, versioned migrations and Ports and Adapters as the implementation direction? - Approved
-4. **Testing approach:** Allow evaluation of Node 26's built-in SQLite for repository integration tests, with Expo SQLite smoke tests on actual platform builds? - Allowed
-5. **State management:** Keep Zustand optional and adopt it only if the UI implementation demonstrates a clear need? - Yes
+1. **UUIDv4 identifiers:** Approved UUIDv4 strings for entity IDs, generated through an injectable ID-generation interface.
+2. **Numeric range:** Approved the maximum absolute numeric value of 9 trillion, with up to three decimal places. Values with excess precision must be rejected, not rounded.
+3. **Persistence architecture:** Approved Expo SQLite, versioned migrations and Ports and Adapters as the implementation direction.
+4. **Testing approach:** Approved evaluation of Node 26's built-in SQLite for repository integration tests, with Expo SQLite smoke tests on actual platform builds. This is permission to evaluate, not confirmation that Node's driver is suitable.
+5. **State management:** Approved keeping Zustand optional and adopting it only if the UI implementation demonstrates a clear need.
 
-The remaining implementation details can be settled within these approved boundaries without repeatedly interrupting development for minor choices.
+The remaining implementation details can be settled within these approved boundaries without repeatedly interrupting development for minor choices. Any consequential deviation must be discussed and recorded.
 
 ---
 
@@ -1323,4 +1325,3 @@ Milestone 2 is complete when:
 - `docs/DECISIONS.md` — Architecture decision records.
 - `docs/IMPLEMENTATION_STATUS.md` — Actual implementation progress.
 - `docs/reference/Architectural_Plan_Antigravity.md` — Original proposal retained unchanged.
-
