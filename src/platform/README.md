@@ -1,11 +1,22 @@
 # Platform Adapters
 
-Platform-specific capabilities (folder selection, persistent folder permissions, native file access,
-background scheduling, share sheets, secure storage) are isolated behind stable TypeScript
-interfaces defined in `shared/`.
+Platform adapters implement infrastructure and operating-system capabilities behind stable interfaces.
 
-- `shared/` — Cross-platform contracts/interfaces and platform-agnostic types.
-- `ios/` — iOS-specific implementations (e.g., security-scoped bookmarks, document picker).
-- `android/` — Android-specific implementations (e.g., Storage Access Framework persisted URIs).
+## Structure
 
-Do not place business rules inside `ios/` or `android/`.
+- `shared/` — Cross-platform adapters and shared platform capabilities.
+- `ios/` — iOS-specific implementations.
+- `android/` — Android-specific implementations.
+
+## Current Shared Implementation
+
+- `ExpoCryptoIdGenerator` — Implements the domain `IdGenerator` interface using Expo Crypto's `Crypto.randomUUID()` API.
+
+The shared UUID implementation is compatible with the cross-platform Expo runtime. It does not introduce an Expo dependency into the domain layer.
+
+## Architectural Rules
+
+- Domain interfaces must not depend on concrete platform implementations.
+- Business rules must not be placed inside platform adapters.
+- Platform-specific native APIs must remain isolated in their respective platform directories.
+- Shared implementations must remain compatible with both iOS and Android.

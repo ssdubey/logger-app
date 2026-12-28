@@ -2,6 +2,25 @@
 
 All notable changes to Logger are documented in this file.
 
+## [Unreleased] — Milestone 2 Domain Foundation
+
+### Added
+
+- Added pure TypeScript domain enums, entities and value objects.
+- Added exact numeric parsing and formatting using integer milli-units, supporting up to three decimal places and the approved ±9 trillion range.
+- Added common domain validation for dates, timestamps, durations, units, sessions and targets.
+- Added the injectable `IdGenerator` domain port.
+- Added `ExpoCryptoIdGenerator` using Expo Crypto's cryptographically secure UUIDv4 generation.
+- Added unit tests for numeric validation, common validation and UUID generation.
+
+### Verified
+
+- `npm run typecheck`
+- `npm run lint`
+- `npm run format:check`
+- `npm test -- --watchAll=false`
+- `npm run ios` — native iOS build and simulator launch succeeded.
+
 ## [0.1.0] — 2026-12-27 (Milestone 1 — Project Foundation)
 
 ### Added

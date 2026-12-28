@@ -1,8 +1,8 @@
 
 # Logger — Milestone 2 Architecture and Data Foundation
 
-> **Status:** Architecture approved for implementation; implementation not started  
-> **Date:** 28 December 2026  
+> **Status:** Architecture approved; implementation in progress  
+> **Date:** 28 December 2026
 > **Scope:** Domain model, local database, persistence boundaries and data-integrity foundation  
 > **Supersedes:** Nothing. This document refines the original Antigravity proposal; the original is retained unchanged as a reference.
 
@@ -14,7 +14,7 @@ Milestone 2 establishes the domain and persistence foundation for Logger.
 
 The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
 
-The architecture direction and the five consequential decisions recorded in Section 19 have been approved. Implementation has not started. Detailed SQL, migration definitions, interfaces and dependency versions must still be validated during implementation.
+The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation and injectable UUIDv4 generator have been implemented and tested. SQLite and repository implementation remain pending. Detailed SQL, migration definitions, interfaces and dependency versions must still be validated during implementation.
 
 ### 1.1 In scope
 
@@ -905,7 +905,16 @@ export interface IdGenerator {
 }
 ```
 
-The implementation will use a supported Expo-compatible cryptographically secure UUID generator. The exact API/package compatibility must be verified against the installed Expo SDK before implementation.
+The shared platform adapter is implemented using Expo Crypto:
+
+```ts
+import * as Crypto from 'expo-crypto';
+
+export class ExpoCryptoIdGenerator implements IdGenerator {
+  generate(): string {
+    return Crypto.randomUUID();
+  }
+}
 
 Domain logic and repositories must not generate IDs independently using platform-specific APIs.
 

@@ -1,6 +1,6 @@
 # Logger — Architecture Overview
 
-> **Status:** Milestone 1 complete; Milestone 2 architecture approved, implementation not started  
+**Status:** Milestone 1 complete; Milestone 2 architecture approved and implementation in progress  
 > **Updated:** 28 December 2026
 
 This document describes the architectural design of Logger. It distinguishes implemented foundations from approved future architecture. The detailed Milestone 2 design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
@@ -117,7 +117,7 @@ The navigation shell is implemented. Functional feature screens belong to later 
 
 ## 5. Domain, Data and Persistence Architecture
 
-**Status:** Architecture approved; implementation not started.
+**Status:** Architecture approved; domain foundation and validation implemented; persistence implementation pending.
 
 The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -150,6 +150,10 @@ Important domain rules:
 - Historical entries preserve activity, category and field snapshots.
 - Schedule and target changes must not silently rewrite history.
 - Shortcut uniqueness is case-insensitive.
+
+The initial domain foundation is implemented in `src/domain/`, including enums, entities, value objects, numeric validation, common validation rules and the injectable `IdGenerator` port.
+
+UUID generation is implemented through `ExpoCryptoIdGenerator` in `src/platform/shared/`, using Expo Crypto's cryptographically secure UUIDv4 API. The domain layer does not depend on Expo.
 
 ### 5.2 Numeric representation
 

@@ -3,7 +3,7 @@
 > **Last updated:** 2026-12-28  
 > **Current milestone:** Milestone 2 — Architecture and Data Foundation  
 > **Milestone 1:** Complete and verified  
-> **Milestone 2 architecture:** Approved; implementation not started  
+> **Milestone 2 architecture:** Approved; implementation in progress  
 > **Branch:** `feature/initial-dev`
 
 ---
@@ -60,6 +60,10 @@ Examples (not restrictions): exercise and fitness, reading and learning, persona
 | Numeric Storage         | `numeric_milli INTEGER`                              | Approved; not implemented                  |
 | UI State                | React state/Context; Zustand optional                | No decision to install Zustand             |
 | Test SQLite Driver      | Node 26 built-in `node:sqlite`                       | Approved for evaluation; not yet evaluated |
+Identifier Strategy	| UUIDv4 through injectable interface	| Implemented and tested |
+Numeric Storage	| numeric_milli INTEGER	| Implemented and tested |
+Domain Validation	| Pure TypeScript validation	| Implemented and tested |
+Expo Crypto	| Cryptographically secure UUIDv4 generation	| ~58.0.9; implemented and tested |
 
 Dependencies must be installed only when the implementation step requires them. Verify Expo SDK compatibility before installing Expo modules.
 
@@ -82,7 +86,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/reference/Logger_Mile
 
 ### 5.1 Approved Milestone 2 architecture
 
-Milestone 2 architecture has been approved. Its implementation has not started.
+Milestone 2 architecture has been approved and implementation is progressing incrementally. The domain foundation, numeric validation, common validation and UUIDv4 generation are implemented and tested. Persistence implementation remains pending.
 
 **Domain**
 
@@ -169,7 +173,7 @@ The detailed subfolder structure for domain and data implementation will be intr
 
 **Milestone 1 — Project Foundation** is complete, including native iOS development build compilation (`npm run ios`) and verified launch on the iPhone 18 Pro (iOS 27.3) Simulator.
 
-**Milestone 2 — Architecture and Data Foundation** has been approved, but no application code or persistence dependencies have been installed or implemented yet.
+**Milestone 2 — Architecture and Data Foundation** is in progress. The initial domain foundation, numeric validation, common domain validation and injectable UUIDv4 generation have been implemented and tested. SQLite persistence has not yet been implemented.
 
 Verified on 2026-12-27:
 
@@ -199,8 +203,8 @@ See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for full deta
 
 ## 9. Features Currently in Development
 
-- Milestone 2 documentation and architecture reconciliation.
-- No Milestone 2 application code has started.
+- Milestone 2: Unit catalogue, conversion foundation and SQLite persistence architecture.
+- Continued implementation and documentation reconciliation.
 
 ## 10. Pending Features
 
@@ -331,9 +335,12 @@ npm test              # Jest + React Native Testing Library
 **Milestone 2 — Architecture and Data Foundation**
 
 - Architecture approved on 2026-12-28.
-- Implementation not started.
-- No SQLite or Zustand dependencies installed for this milestone.
-- Next work is the first domain-model implementation increment.
+- Domain foundation implemented and tested.
+- Numeric validation implemented and tested.
+- Common domain validation implemented and tested.
+- Injectable UUIDv4 generation implemented and tested.
+- Expo Crypto added and verified through a successful iOS native build.
+- SQLite initialization, migrations and repositories remain pending.
 
 ## 20. Next Recommended Task
 
