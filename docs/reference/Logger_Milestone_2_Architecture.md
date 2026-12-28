@@ -383,6 +383,15 @@ This provides exact storage for values with up to three decimal places without s
 - Convert validated decimal input to an integer milli-unit representation.
 - Validate the scaled integer against JavaScript's safe integer range before persistence.
 
+Exact decimal parsing requirement
+- Numeric input must be parsed from its original decimal string representation.
+- Do not use parseFloat, Number() or floating-point multiplication as the initial conversion mechanism.
+- Validate the sign, integer digits and fractional digits before conversion.
+- Convert the validated decimal string into an exact integer milli-unit representation.
+- Validate the resulting integer against the approved range and JavaScript safe-integer limits before persistence.
+- Convert the validated integer to a JavaScript number only after confirming it is a safe integer.
+- Formatting a stored value back into a decimal string must also avoid unnecessary floating-point arithmetic.
+
 **Approved numeric range:**
 
 ```text
