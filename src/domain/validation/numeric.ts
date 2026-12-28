@@ -71,16 +71,12 @@ export function parseNumericMilli(input: string): NumericMilli {
 
   const result = sign * absoluteMilli;
 
-// Normalize negative zero to ordinary zero.
-const normalizedResult = result === 0 ? 0 : result;
+  // Normalize negative zero to ordinary zero.
+  const normalizedResult = result === 0 ? 0 : result;
 
-assertNumericMilli(normalizedResult);
+  assertNumericMilli(normalizedResult);
 
-return normalizedResult;
-
-  assertNumericMilli(result);
-
-  return result;
+  return normalizedResult;
 }
 
 export function formatNumericMilli(value: NumericMilli): string {
