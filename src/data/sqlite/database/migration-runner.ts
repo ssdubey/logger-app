@@ -30,8 +30,42 @@ export interface MigrationRunnerOptions {
   readonly now?: () => string;
 }
 
+/**
+ * Expo SQLite exclusive transactions open a separate connection and do not
+ * queue competing writers. Concurrent migration runs are therefore serialized
+ * per database connection before any exclusive transaction begins.
+ */
+const migrationQueues = new WeakMap<SqliteDatabaseConnection, Promise<void>>();
+
 function isPositiveInteger(value: number): boolean {
   return Number.isInteger(value) && value > 0;
+}
+
+async function withMigrationQueue<T>(
+  database: SqliteDatabaseConnection,
+  task: () => Promise<T>,
+): Promise<T> {
+  const previous = migrationQueues.get(database) ?? Promise.resolve();
+  let releaseQueue: () => void = () => undefined;
+  const current = new Promise<void>((resolve) => {
+    releaseQueue = resolve;
+  });
+
+  migrationQueues.set(
+    database,
+    previous.then(
+      () => current,
+      () => current,
+    ),
+  );
+
+  await previous.catch(() => undefined);
+
+  try {
+    return await task();
+  } finally {
+    releaseQueue();
+  }
 }
 
 /**
@@ -129,6 +163,11 @@ function assertAppliedHistory(
  * Applies pending migrations in ascending version order.
  *
  * Each migration and its metadata insert run in one exclusive transaction.
+ * Applied versions are re-read inside that transaction so a migration is
+ * skipped if another caller has already recorded it. Concurrent calls on the
+ * same connection are serialized because Expo SQLite exclusive transactions
+ * do not queue competing writers.
+ *
  * A failed migration is rolled back and is not recorded. Earlier successful
  * migrations remain applied. Re-running the runner skips versions already
  * present in `schema_migrations`.
@@ -140,6 +179,14 @@ export async function runMigrations(
   migrations: readonly Migration[],
   options: MigrationRunnerOptions = {},
 ): Promise<MigrationRunResult> {
+  return withMigrationQueue(database, () => applyMigrations(database, migrations, options));
+}
+
+async function applyMigrations(
+  database: SqliteDatabaseConnection,
+  migrations: readonly Migration[],
+  options: MigrationRunnerOptions,
+): Promise<MigrationRunResult> {
   const registered = validateMigrations(migrations);
   const now = options.now ?? (() => new Date().toISOString());
 
@@ -149,15 +196,24 @@ export async function runMigrations(
     const applied = await readAppliedMigrations(database);
     assertAppliedHistory(applied, registered);
 
-    const appliedVersions = new Set(applied.map((row) => row.version));
-
     for (const migration of registered) {
-      if (appliedVersions.has(migration.version)) {
-        continue;
-      }
-
       try {
         await database.withExclusiveTransactionAsync(async (txn) => {
+          const appliedNow = await readAppliedMigrations(txn);
+          assertAppliedHistory(appliedNow, registered);
+
+          if (appliedNow.some((row) => row.version === migration.version)) {
+            return;
+          }
+
+          const latestApplied = appliedNow[appliedNow.length - 1]?.version ?? 0;
+
+          if (latestApplied !== migration.version - 1) {
+            throw new MigrationError(
+              `Cannot apply migration ${migration.version} because version ${migration.version - 1} is not applied.`,
+            );
+          }
+
           await migration.up(txn);
           await txn.runAsync(
             'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?);',
@@ -165,13 +221,15 @@ export async function runMigrations(
           );
         });
       } catch (error) {
+        if (error instanceof MigrationError) {
+          throw error;
+        }
+
         throw new MigrationError(
           `Migration ${migration.version} (${migration.name}) failed and was rolled back.`,
           { cause: error },
         );
       }
-
-      appliedVersions.add(migration.version);
     }
 
     const current = await readAppliedMigrations(database);

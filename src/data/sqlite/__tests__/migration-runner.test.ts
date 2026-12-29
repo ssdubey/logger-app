@@ -216,4 +216,32 @@ describe('runMigrations', () => {
     expect(database.metadataInsertedInTransaction).toBe(true);
     expect(database.getAppliedVersions()).toEqual([1]);
   });
+
+  it('applies each migration exactly once when runner calls overlap', async () => {
+    const database = new FakeSqliteDatabase();
+    let firstRuns = 0;
+    let secondRuns = 0;
+
+    const migrations = [
+      migration(1, 'first', async () => {
+        firstRuns += 1;
+        await Promise.resolve();
+      }),
+      migration(2, 'second', async () => {
+        secondRuns += 1;
+        await Promise.resolve();
+      }),
+    ];
+
+    const [firstResult, secondResult] = await Promise.all([
+      runMigrations(database, migrations, { now }),
+      runMigrations(database, migrations, { now }),
+    ]);
+
+    expect(firstRuns).toBe(1);
+    expect(secondRuns).toBe(1);
+    expect(firstResult).toEqual({ version: 2, appliedVersions: [1, 2] });
+    expect(secondResult).toEqual({ version: 2, appliedVersions: [1, 2] });
+    expect(database.getAppliedVersions()).toEqual([1, 2]);
+  });
 });

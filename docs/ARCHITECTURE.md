@@ -118,7 +118,7 @@ The navigation shell is implemented. Functional feature screens belong to later 
 
 ## 5. Domain, Data and Persistence Architecture
 
-**Status:** Architecture approved; domain foundation and validation implemented; persistence implementation pending.
+**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization and migration infrastructure are implemented. Application schema, repositories and native SQLite platform validation remain pending.
 
 The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -187,7 +187,7 @@ Predefined unit conversions belong in the domain layer. Custom units remain inde
 - Database file: `logger.db`, opened through `src/data/sqlite/database/database-client.ts`.
 - Initialization enables `PRAGMA foreign_keys = ON` and verifies the result, then requests and verifies `WAL` journal mode.
 - The migration runner creates the infrastructure table `schema_migrations` (`version`, `name`, `applied_at`). This table is not the application schema.
-- Registered migrations are validated, sorted by version, and applied only when pending. Each migration and its metadata insert run in `withExclusiveTransactionAsync`.
+- Registered migrations are validated, sorted by version, and applied only when pending. Each migration and its metadata insert run in `withExclusiveTransactionAsync`. Concurrent migration runs on the same connection are serialized, and applied versions are re-read inside the exclusive transaction so a migration cannot be applied twice.
 - The Step 4 migration registry is empty. Schema version is `0` until Step 5 adds the first application migration.
 - Database initialization is not yet wired into application UI bootstrap.
 - iOS and Android SQLite smoke tests remain pending. Jest tests use a fake query surface and do not prove native Expo SQLite transaction behaviour.
@@ -321,6 +321,6 @@ The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.m
 
 Milestone 1 — Project Foundation is complete and verified.
 
-Milestone 2 — Architecture and Data Foundation has an approved design but no application code or persistence dependencies have been implemented yet.
+Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, and Expo SQLite initialization and migration infrastructure are implemented. Application schema, repositories and native SQLite platform validation remain pending.
 
 Do not infer implementation completion from this architecture document.
