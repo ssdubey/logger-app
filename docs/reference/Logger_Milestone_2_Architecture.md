@@ -966,6 +966,8 @@ Use Ports and Adapters (Hexagonal Architecture).
 
 Interfaces belong in the domain/application boundary, not in the SQLite implementation.
 
+Implemented Step 6A interfaces, matching the proposed boundaries below. Child tables are grouped with the record that owns them. SQLite adapters remain pending.
+
 Proposed interfaces:
 
 - `CategoryRepository`

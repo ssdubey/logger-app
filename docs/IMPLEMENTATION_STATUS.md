@@ -61,7 +61,7 @@ These results describe the Milestone 1 baseline. Milestone 2 has since begun; se
 | Database initialization          | Tested      | `src/data/sqlite/database/`: open `logger.db`, enable and verify foreign keys, request and verify WAL      | Jest tests with a fake query surface passed. iOS and Android runtime validation pending                                        |
 | Versioned migrations             | Tested      | Registry includes migration version 1; `schema_migrations` infrastructure and exclusive-transaction runner | Ordering, validation, rollback, retry and version 1 application tests passed with a fake. Native transaction behaviour pending |
 | Initial logical schema           | Implemented | `src/data/sqlite/migrations/001_initial_schema.ts` creates the 15 approved application tables              | Migration registration and runner tests passed with a fake. Actual SQL constraint and platform validation pending              |
-| Repository contracts             | Not started | Ports and Adapters; database-independent interfaces                                                        | Boundary review pending                                                                                                        |
+| Repository contracts             | Implemented | `src/domain/ports/repositories/`; SQLite adapters not started                                              | Typecheck and lint passed. Adapter and persistence tests pending                                                               |
 | SQLite repositories              | Not started | Implementations and row mappers in `src/data/`                                                             | Persistence tests pending                                                                                                      |
 | Transaction management           | Not started | Application use cases own multi-repository transactions                                                    | Atomicity tests pending                                                                                                        |
 | Node built-in SQLite evaluation  | Not started | Evaluate Node 26 `node:sqlite`                                                                             | Feasibility pending                                                                                                            |
@@ -79,7 +79,7 @@ These results describe the Milestone 1 baseline. Milestone 2 has since begun; se
 | 3    | Unit catalogue and conversion foundation                     | Tested      |
 | 4    | SQLite initialization and migration runner                   | Tested      |
 | 5    | Initial schema and constraints                               | Implemented |
-| 6    | Repository interfaces and SQLite implementations             | Not started |
+| 6    | Repository interfaces and SQLite implementations             | In progress |
 | 7    | Transaction management and application use-case boundary     | Not started |
 | 8    | Domain and SQLite integration tests                          | Not started |
 | 9    | iOS persistence smoke test                                   | Not started |

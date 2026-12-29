@@ -118,7 +118,7 @@ The navigation shell is implemented. Functional feature screens belong to later 
 
 ## 5. Domain, Data and Persistence Architecture
 
-**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure and migration version 1 of the application schema are implemented. Repositories and native SQLite platform validation remain pending.
+**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. SQLite repository adapters and native SQLite platform validation remain pending.
 
 The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -205,6 +205,24 @@ Use Ports and Adapters:
 - SQLite-specific types must not leak into the domain.
 
 Application use cases own transaction boundaries for operations spanning multiple repositories.
+
+**Implemented contracts (Step 6A):** interfaces live in `src/domain/ports/repositories/`. SQLite adapters are not implemented yet.
+
+| Repository                      | Tables                                                  |
+| ------------------------------- | ------------------------------------------------------- |
+| `CategoryRepository`            | `categories`                                            |
+| `ActivityRepository`            | `activities`                                            |
+| `TrackingFieldRepository`       | `tracking_fields`                                       |
+| `ScheduleRepository`            | `activity_schedules`, `schedule_date_exceptions`        |
+| `DailyLogRepository`            | `daily_activity_entries`, `daily_entry_field_snapshots` |
+| `SessionRepository`             | `sessions`, `session_values`                            |
+| `TargetRepository`              | `targets`, `daily_target_overrides`                     |
+| `ShortcutRepository`            | `shortcuts`                                             |
+| `ReportConfigurationRepository` | `report_configurations`                                 |
+| `UndoRepository`                | `undo_records`                                          |
+| `SettingsRepository`            | `app_settings`                                          |
+
+Lookups return `null` when a record is absent. Persistence failures throw `PersistenceError`. Date queries use `CalendarDate`.
 
 ### 5.5 State management
 
@@ -322,6 +340,6 @@ The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.m
 
 Milestone 1 — Project Foundation is complete and verified.
 
-Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, and migration version 1 of the application schema are implemented. Repositories and native SQLite platform validation remain pending.
+Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. SQLite repository adapters and native SQLite platform validation remain pending.
 
 Do not infer implementation completion from this architecture document.
