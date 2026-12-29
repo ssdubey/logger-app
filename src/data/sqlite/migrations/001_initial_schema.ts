@@ -236,6 +236,13 @@ CREATE TABLE session_values (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   CHECK (value_type IN ('boolean', 'numeric', 'text', 'time')),
+  CHECK (
+    numeric_milli IS NULL
+    OR (
+      typeof(numeric_milli) = 'integer'
+      AND numeric_milli BETWEEN -9000000000000000 AND 9000000000000000
+    )
+  ),
   CHECK (unit_kind IN ('none', 'predefined', 'custom')),
   CHECK (
     (unit_kind = 'none' AND unit_code IS NULL)
@@ -338,6 +345,13 @@ CREATE TABLE targets (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   CHECK (target_type IN ('boolean', 'numeric', 'time')),
+  CHECK (
+    numeric_milli IS NULL
+    OR (
+      typeof(numeric_milli) = 'integer'
+      AND numeric_milli BETWEEN -9000000000000000 AND 9000000000000000
+    )
+  ),
   CHECK (unit_kind IN ('none', 'predefined', 'custom')),
   CHECK (
     (unit_kind = 'none' AND unit_code IS NULL)
@@ -397,6 +411,13 @@ CREATE TABLE daily_target_overrides (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   CHECK (is_removed IN (0, 1)),
+  CHECK (
+    numeric_milli IS NULL
+    OR (
+      typeof(numeric_milli) = 'integer'
+      AND numeric_milli BETWEEN -9000000000000000 AND 9000000000000000
+    )
+  ),
   CHECK (unit_kind IN ('none', 'predefined', 'custom')),
   CHECK (
     (unit_kind = 'none' AND unit_code IS NULL)

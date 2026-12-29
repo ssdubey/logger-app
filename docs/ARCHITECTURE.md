@@ -165,6 +165,7 @@ Approved numeric storage uses `numeric_milli INTEGER`.
 - Maximum precision is three decimal places.
 - Excess precision is rejected; input is never silently rounded.
 - The scaled integer is validated against JavaScript's safe integer range.
+- Migration version 1 also checks stored `numeric_milli` values in `session_values`, `targets` and `daily_target_overrides`: the column may be NULL, and a populated value must be an integer from `-9000000000000000` through `9000000000000000`.
 
 Predefined unit conversions belong in the domain layer. Custom units remain independent.
 
@@ -188,7 +189,7 @@ Predefined unit conversions belong in the domain layer. Custom units remain inde
 - Initialization enables `PRAGMA foreign_keys = ON` and verifies the result, then requests and verifies `WAL` journal mode.
 - The migration runner creates the infrastructure table `schema_migrations` (`version`, `name`, `applied_at`). This table is not the application schema.
 - Registered migrations are validated, sorted by version, and applied only when pending. Each migration and its metadata insert run in `withExclusiveTransactionAsync`. Concurrent migration runs on the same connection are serialized, and applied versions are re-read inside the exclusive transaction so a migration cannot be applied twice.
-- Migration version 1, `initial_schema`, creates the 15 approved application tables. After a successful initialization the schema version is `1`.
+- Migration version 1, `initial_schema`, creates the 15 approved application tables. After a successful initialization the schema version is `1`. Populated `numeric_milli` columns are constrained to the approved stored integer range.
 - Database initialization is not yet wired into application UI bootstrap.
 - iOS and Android SQLite smoke tests remain pending. Jest tests use a fake query surface and do not prove native Expo SQLite transaction behaviour.
 

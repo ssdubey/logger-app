@@ -55,6 +55,31 @@ describe('initial schema migration', () => {
     expect(transactionStatements.some((sql) => sql.includes('schema_migrations'))).toBe(false);
   });
 
+  it('defines the numeric_milli storage constraint on every numeric table', async () => {
+    // These assertions inspect the migration SQL only. They do not prove
+    // that SQLite enforces the constraint at runtime.
+    const transactionStatements: string[] = [];
+
+    await initialSchemaMigration.up({
+      execAsync: async (source) => {
+        transactionStatements.push(source);
+      },
+      runAsync: async () => undefined,
+      getFirstAsync: async () => null,
+      getAllAsync: async () => [],
+    });
+
+    const numericConstraint =
+      "numeric_milli IS NULL OR ( typeof(numeric_milli) = 'integer' AND numeric_milli BETWEEN -9000000000000000 AND 9000000000000000 )";
+
+    for (const table of ['session_values', 'targets', 'daily_target_overrides']) {
+      const definition = transactionStatements.find((sql) => sql.includes(`CREATE TABLE ${table}`));
+
+      expect(definition).toBeDefined();
+      expect(definition?.replace(/\s+/g, ' ')).toContain(numericConstraint);
+    }
+  });
+
   it('records version 1 after the migration runner applies it', async () => {
     const database = new FakeSqliteDatabase();
 
