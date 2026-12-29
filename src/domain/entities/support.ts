@@ -16,22 +16,29 @@ export interface Shortcut {
  * The JSON structure is intentionally not prescribed here.
  * Its shape will be defined when report configuration behaviour
  * is implemented, without weakening JSON compatibility.
+ *
+ * The configuration is a single updatable record, so only the last
+ * update time is retained.
  */
 export interface ReportConfiguration {
   id: string;
   configuration: JsonObject;
-  createdAt: UtcTimestamp;
   updatedAt: UtcTimestamp;
 }
 
 /**
  * Versioned payloads allow undo data to evolve independently
  * from the current domain model.
+ *
+ * `sequenceNumber` orders the retained history. `summary` is the
+ * user-facing description of the operation.
  */
 export interface UndoRecord {
   id: string;
+  sequenceNumber: number;
   operationType: UndoOperationType;
   payloadVersion: number;
+  summary: string;
   payload: JsonValue;
   createdAt: UtcTimestamp;
 }

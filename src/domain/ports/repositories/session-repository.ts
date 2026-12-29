@@ -6,6 +6,12 @@ import type { UtcTimestamp } from '../../value-objects';
  *
  * A missing session value means no log for that field. It is distinct
  * from a stored zero, false or empty text value.
+ *
+ * `findSessionById` returns a session whether or not it is soft-deleted.
+ * `listSessionsByDailyEntry` returns only sessions whose `deletedAt` is
+ * null. `listDeletedSessions` returns soft-deleted sessions that have not
+ * been purged. `listSessionsPurgeableAt` returns soft-deleted sessions
+ * whose `purgeAfter` is set and is at or before `asOf`.
  */
 export interface SessionRepository {
   findSessionById(id: string): Promise<Session | null>;

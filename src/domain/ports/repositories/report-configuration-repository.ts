@@ -1,11 +1,9 @@
 import type { ReportConfiguration } from '../../entities';
 
 /**
- * Persistence for the report layout configuration.
+ * Persistence for the single global report layout configuration.
  *
- * The approved schema currently stores one configuration record shape
- * without a created-at column. Adapters must map that storage shape onto
- * the domain entity without leaking database rows.
+ * The record is updated in place and has an update timestamp only.
  */
 export interface ReportConfigurationRepository {
   get(): Promise<ReportConfiguration | null>;

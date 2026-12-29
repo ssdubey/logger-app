@@ -343,11 +343,11 @@ Stores a short code and its expanded text. Short-code uniqueness is case-insensi
 
 **Report Configuration**
 
-Stores the user's global report layout and configuration.
+Stores the user's single global report layout and configuration. It is updated in place and records `updatedAt` only.
 
 **Undo Record**
 
-Stores an eligible operation's metadata and versioned restoration payload. Only the latest 10 eligible operations are retained.
+Stores an eligible operation's sequence, summary, metadata and versioned restoration payload. Only the latest 10 eligible operations are retained.
 
 **App Setting**
 

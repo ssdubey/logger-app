@@ -1,4 +1,3 @@
-
 import {
   assertCalendarDate,
   assertUtcTimestamp,
@@ -13,12 +12,9 @@ import { DomainValidationError } from '../errors/domain-validation-error';
 import { TargetValue } from '../entities';
 
 describe('assertCalendarDate', () => {
-  it.each(['2026-12-28', '2024-02-29'])(
-    'accepts valid date %s',
-    (value) => {
-      expect(() => assertCalendarDate(value)).not.toThrow();
-    },
-  );
+  it.each(['2026-12-28', '2024-02-29'])('accepts valid date %s', (value) => {
+    expect(() => assertCalendarDate(value)).not.toThrow();
+  });
 
   it.each(['2026-02-29', '2026-13-01', '2026-04-31', '28-12-2026', ''])(
     'rejects invalid date %s',
@@ -30,9 +26,7 @@ describe('assertCalendarDate', () => {
 
 describe('assertUtcTimestamp', () => {
   it('accepts a canonical UTC timestamp', () => {
-    expect(() =>
-      assertUtcTimestamp('2026-12-28T10:30:00.000Z'),
-    ).not.toThrow();
+    expect(() => assertUtcTimestamp('2026-12-28T10:30:00.000Z')).not.toThrow();
   });
 
   it.each([
@@ -46,19 +40,13 @@ describe('assertUtcTimestamp', () => {
 });
 
 describe('assertDurationSeconds', () => {
-  it.each([0, 1, 3600, Number.MAX_SAFE_INTEGER])(
-    'accepts duration %s',
-    (value) => {
-      expect(() => assertDurationSeconds(value)).not.toThrow();
-    },
-  );
+  it.each([0, 1, 3600, Number.MAX_SAFE_INTEGER])('accepts duration %s', (value) => {
+    expect(() => assertDurationSeconds(value)).not.toThrow();
+  });
 
-  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
-    'rejects duration %s',
-    (value) => {
-      expect(() => assertDurationSeconds(value)).toThrow(DomainValidationError);
-    },
-  );
+  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])('rejects duration %s', (value) => {
+    expect(() => assertDurationSeconds(value)).toThrow(DomainValidationError);
+  });
 });
 
 describe('assertUnitReference', () => {
@@ -82,27 +70,19 @@ describe('assertUnitReference', () => {
 
 describe('assertDateRange', () => {
   it('accepts a valid date range', () => {
-    expect(() =>
-      assertDateRange('2026-01-01', '2026-12-31'),
-    ).not.toThrow();
+    expect(() => assertDateRange('2026-01-01', '2026-12-31')).not.toThrow();
   });
 
   it('accepts an open-ended date range', () => {
-    expect(() =>
-      assertDateRange('2026-01-01', null),
-    ).not.toThrow();
+    expect(() => assertDateRange('2026-01-01', null)).not.toThrow();
   });
 
   it('accepts the same start and end date', () => {
-    expect(() =>
-      assertDateRange('2026-01-01', '2026-01-01'),
-    ).not.toThrow();
+    expect(() => assertDateRange('2026-01-01', '2026-01-01')).not.toThrow();
   });
 
   it('rejects an end date before the start date', () => {
-    expect(() =>
-      assertDateRange('2026-12-31', '2026-01-01'),
-    ).toThrow(DomainValidationError);
+    expect(() => assertDateRange('2026-12-31', '2026-01-01')).toThrow(DomainValidationError);
   });
 });
 
@@ -164,24 +144,22 @@ describe('assertSessionFieldValue', () => {
 });
 
 describe('assertTargetValue', () => {
-  it('accepts a true boolean target', () => {
+  it.each([true, false])('accepts a boolean target of %s', (value) => {
     expect(() =>
       assertTargetValue('boolean', {
         type: 'boolean',
-        value: true,
+        value,
       }),
     ).not.toThrow();
   });
 
   const invalidTarget = {
-  type: 'boolean',
-  value: false,
-} as unknown as TargetValue;
+    type: 'boolean',
+    value: 'done',
+  } as unknown as TargetValue;
 
-  it('rejects a false boolean target', () => {
-    expect(() =>
-      assertTargetValue('boolean', invalidTarget),
-    ).toThrow(DomainValidationError);
+  it('rejects a boolean target that is not true or false', () => {
+    expect(() => assertTargetValue('boolean', invalidTarget)).toThrow(DomainValidationError);
   });
 
   it('accepts a numeric target', () => {

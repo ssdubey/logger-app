@@ -1,4 +1,3 @@
-
 import type {
   CalendarDate,
   DurationSeconds,
@@ -9,14 +8,9 @@ import type {
 
 import type { TargetValue } from '../entities/targets';
 
-import type {
-  TargetType,
-  TrackingFieldType,
-} from '../enums';
+import type { TargetType, TrackingFieldType } from '../enums';
 
-import {
-  assertNumericMilli,
-} from './numeric';
+import { assertNumericMilli } from './numeric';
 
 import { DomainValidationError } from '../errors/domain-validation-error';
 
@@ -34,10 +28,7 @@ export function assertCalendarDate(value: CalendarDate): void {
 
   const date = new Date(`${value}T00:00:00.000Z`);
 
-  if (
-    Number.isNaN(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== value
-  ) {
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
     fail('Calendar date is not a valid date.', 'INVALID_CALENDAR_DATE');
   }
 }
@@ -47,10 +38,7 @@ export function assertCalendarDate(value: CalendarDate): void {
  * Example: 2026-12-28T10:30:00.000Z
  */
 export function assertUtcTimestamp(value: UtcTimestamp): void {
-  if (
-    typeof value !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)
-  ) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
     fail('Timestamp must use canonical UTC ISO-8601 format.', 'INVALID_UTC_TIMESTAMP');
   }
 
@@ -66,10 +54,7 @@ export function assertUtcTimestamp(value: UtcTimestamp): void {
  */
 export function assertDurationSeconds(value: DurationSeconds): void {
   if (!Number.isSafeInteger(value) || value < 0) {
-    fail(
-      'Duration must be a non-negative safe integer.',
-      'INVALID_DURATION_SECONDS',
-    );
+    fail('Duration must be a non-negative safe integer.', 'INVALID_DURATION_SECONDS');
   }
 }
 
@@ -92,26 +77,14 @@ export function assertUnitReference(value: unknown): void {
       return;
 
     case 'predefined':
-      if (
-        typeof unit.code !== 'string' ||
-        unit.code.trim().length === 0
-      ) {
-        fail(
-          'Predefined unit code cannot be empty.',
-          'INVALID_UNIT_REFERENCE',
-        );
+      if (typeof unit.code !== 'string' || unit.code.trim().length === 0) {
+        fail('Predefined unit code cannot be empty.', 'INVALID_UNIT_REFERENCE');
       }
       return;
 
     case 'custom':
-      if (
-        typeof unit.label !== 'string' ||
-        unit.label.trim().length === 0
-      ) {
-        fail(
-          'Custom unit label cannot be empty.',
-          'INVALID_UNIT_REFERENCE',
-        );
+      if (typeof unit.label !== 'string' || unit.label.trim().length === 0) {
+        fail('Custom unit label cannot be empty.', 'INVALID_UNIT_REFERENCE');
       }
       return;
 
@@ -137,10 +110,7 @@ export function assertDateRange(
   assertCalendarDate(effectiveTo);
 
   if (effectiveTo < effectiveFrom) {
-    fail(
-      'Effective end date cannot be earlier than start date.',
-      'INVALID_DATE_RANGE',
-    );
+    fail('Effective end date cannot be earlier than start date.', 'INVALID_DATE_RANGE');
   }
 }
 
@@ -176,10 +146,7 @@ export function assertSessionFieldValue(
 
     case 'text':
       if (typeof value.value !== 'string' || value.value.length > 5000) {
-        fail(
-          'Text value must be a string of at most 5,000 characters.',
-          'INVALID_SESSION_TEXT',
-        );
+        fail('Text value must be a string of at most 5,000 characters.', 'INVALID_SESSION_TEXT');
       }
       return;
 
@@ -195,28 +162,19 @@ export function assertSessionFieldValue(
 /**
  * Validates a target value against its target type.
  */
-export function assertTargetValue(
-  targetType: TargetType,
-  value: TargetValue,
-): void {
+export function assertTargetValue(targetType: TargetType, value: TargetValue): void {
   if (typeof value !== 'object' || value === null) {
     fail('Target value must be an object.', 'INVALID_TARGET_VALUE');
   }
 
   if (value.type !== targetType) {
-    fail(
-      'Target value type does not match the target type.',
-      'TARGET_VALUE_TYPE_MISMATCH',
-    );
+    fail('Target value type does not match the target type.', 'TARGET_VALUE_TYPE_MISMATCH');
   }
 
   switch (value.type) {
     case 'boolean':
-      if (value.value !== true) {
-        fail(
-          'A boolean target must represent true.',
-          'INVALID_TARGET_VALUE',
-        );
+      if (typeof value.value !== 'boolean') {
+        fail('A boolean target must be true or false.', 'INVALID_TARGET_VALUE');
       }
       return;
 

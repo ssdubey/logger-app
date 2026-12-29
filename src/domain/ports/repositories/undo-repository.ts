@@ -1,29 +1,15 @@
-import type { UndoOperationType } from '../../enums';
-import type { JsonValue, UtcTimestamp } from '../../value-objects';
-
-/**
- * Undo record as stored, including ordering and display fields that the
- * current `UndoRecord` entity does not declare.
- */
-export interface StoredUndoRecord {
-  readonly id: string;
-  readonly sequenceNumber: number;
-  readonly operationType: UndoOperationType;
-  readonly payloadVersion: number;
-  readonly summary: string;
-  readonly payload: JsonValue;
-  readonly createdAt: UtcTimestamp;
-}
+import type { UndoRecord } from '../../entities';
 
 /**
  * Persistence for the bounded undo history.
  *
- * Retention of at most 10 records is a use-case rule. The repository
- * stores records and can delete one by id when the use case discards it.
+ * At most 10 eligible records are retained. That limit is enforced by the
+ * use case: it lists the newest records and deletes the oldest. The
+ * repository stores the versioned payload and does not start a transaction.
  */
 export interface UndoRepository {
-  findById(id: string): Promise<StoredUndoRecord | null>;
-  listNewestFirst(): Promise<readonly StoredUndoRecord[]>;
-  save(record: StoredUndoRecord): Promise<void>;
+  findById(id: string): Promise<UndoRecord | null>;
+  listNewestFirst(): Promise<readonly UndoRecord[]>;
+  save(record: UndoRecord): Promise<void>;
   deleteById(id: string): Promise<void>;
 }

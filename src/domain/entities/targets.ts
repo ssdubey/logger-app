@@ -10,7 +10,7 @@ import type {
 export type TargetValue =
   | {
       type: 'boolean';
-      value: true;
+      value: boolean;
     }
   | {
       type: 'numeric';

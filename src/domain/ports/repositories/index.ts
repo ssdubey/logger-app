@@ -8,4 +8,4 @@ export type { SettingsRepository } from './settings-repository';
 export type { ShortcutRepository } from './shortcut-repository';
 export type { TargetRepository } from './target-repository';
 export type { TrackingFieldRepository } from './tracking-field-repository';
-export type { StoredUndoRecord, UndoRepository } from './undo-repository';
+export type { UndoRepository } from './undo-repository';
