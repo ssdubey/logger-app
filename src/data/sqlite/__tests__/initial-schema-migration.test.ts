@@ -80,6 +80,38 @@ describe('initial schema migration', () => {
     }
   });
 
+  it('permits Boolean target values of 0 and 1 without hardcoding 1', async () => {
+    // These assertions inspect the migration SQL only. They do not prove
+    // that SQLite enforces the constraint at runtime.
+    const transactionStatements: string[] = [];
+
+    await initialSchemaMigration.up({
+      execAsync: async (source) => {
+        transactionStatements.push(source);
+      },
+      runAsync: async () => undefined,
+      getFirstAsync: async () => null,
+      getAllAsync: async () => [],
+    });
+
+    for (const table of ['targets', 'daily_target_overrides']) {
+      const definition = transactionStatements
+        .find((sql) => sql.includes(`CREATE TABLE ${table}`))
+        ?.replace(/\s+/g, ' ');
+
+      expect(definition).toBeDefined();
+      expect(definition).toContain('bool_target IN (0, 1)');
+      expect(definition).toContain('bool_target IS NULL OR bool_target IN (0, 1)');
+      expect(definition).not.toContain('bool_target = 1');
+    }
+
+    const sessionValues = transactionStatements
+      .find((sql) => sql.includes('CREATE TABLE session_values'))
+      ?.replace(/\s+/g, ' ');
+
+    expect(sessionValues).toContain('bool_value IN (0, 1)');
+  });
+
   it('records version 1 after the migration runner applies it', async () => {
     const database = new FakeSqliteDatabase();
 

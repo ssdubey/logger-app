@@ -367,10 +367,11 @@ CREATE TABLE targets (
   ),
   CHECK (effective_to IS NULL OR effective_to >= effective_from),
   CHECK (time_seconds IS NULL OR time_seconds >= 0),
+  CHECK (bool_target IS NULL OR bool_target IN (0, 1)),
   CHECK (
     (
       target_type = 'boolean'
-      AND bool_target = 1
+      AND bool_target IN (0, 1)
       AND numeric_milli IS NULL
       AND time_seconds IS NULL
     )
@@ -428,6 +429,7 @@ CREATE TABLE daily_target_overrides (
     )
   ),
   CHECK (time_seconds IS NULL OR time_seconds >= 0),
+  CHECK (bool_target IS NULL OR bool_target IN (0, 1)),
   CHECK (
     (
       is_removed = 1
@@ -439,7 +441,7 @@ CREATE TABLE daily_target_overrides (
     OR (
       is_removed = 0
       AND target_type = 'boolean'
-      AND bool_target = 1
+      AND bool_target IN (0, 1)
       AND numeric_milli IS NULL
       AND time_seconds IS NULL
       AND unit_kind = 'none'
