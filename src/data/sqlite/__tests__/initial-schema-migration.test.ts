@@ -100,8 +100,10 @@ describe('initial schema migration', () => {
         ?.replace(/\s+/g, ' ');
 
       expect(definition).toBeDefined();
+      expect(definition).toContain(
+        "target_type = 'boolean' AND bool_target IS NOT NULL AND bool_target IN (0, 1)",
+      );
       expect(definition).toContain('bool_target IN (0, 1)');
-      expect(definition).toContain('bool_target IS NULL OR bool_target IN (0, 1)');
       expect(definition).not.toContain('bool_target = 1');
     }
 

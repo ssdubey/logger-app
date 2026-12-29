@@ -371,6 +371,7 @@ CREATE TABLE targets (
   CHECK (
     (
       target_type = 'boolean'
+      AND bool_target IS NOT NULL
       AND bool_target IN (0, 1)
       AND numeric_milli IS NULL
       AND time_seconds IS NULL
@@ -441,6 +442,7 @@ CREATE TABLE daily_target_overrides (
     OR (
       is_removed = 0
       AND target_type = 'boolean'
+      AND bool_target IS NOT NULL
       AND bool_target IN (0, 1)
       AND numeric_milli IS NULL
       AND time_seconds IS NULL
