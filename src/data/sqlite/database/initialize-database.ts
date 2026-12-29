@@ -14,7 +14,7 @@ export interface InitializedDatabase {
  * pending migrations.
  *
  * Repeated calls reuse the same connection and do not reapply successful
- * migrations. This function does not create the application schema.
+ * migrations. Application tables are created only by registered migrations.
  */
 export async function initializeLoggerDatabase(): Promise<InitializedDatabase> {
   const database = await getLoggerDatabase();

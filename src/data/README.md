@@ -2,13 +2,12 @@
 
 This directory contains local SQLite infrastructure.
 
-Current Step 4 contents:
+Current contents:
 
 - `sqlite/database/` — open `logger.db`, configure foreign keys and WAL, and run migrations.
-- `sqlite/migrations/` — empty application migration registry, ready for Step 5.
+- `sqlite/migrations/001_initial_schema.ts` — migration version 1, creating the approved application tables.
 
-`schema_migrations` is migration infrastructure only. Application tables, repositories and
-row mappers are not implemented yet.
+`schema_migrations` is migration infrastructure only. Repositories and row mappers are not implemented yet.
 
 Boundary rule:
 

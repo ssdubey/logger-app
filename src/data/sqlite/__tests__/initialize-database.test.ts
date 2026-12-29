@@ -16,14 +16,15 @@ describe('initializeLoggerDatabase', () => {
     await closeLoggerDatabase();
   });
 
-  it('configures the connection and reports schema version zero with no migrations', async () => {
+  it('configures the connection and applies the initial schema migration', async () => {
     const database = new FakeSqliteDatabase();
     openDatabaseAsyncMock.mockResolvedValue(
       database as unknown as Awaited<ReturnType<typeof openDatabaseAsync>>,
     );
 
-    await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 0 });
+    await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 1 });
     expect(database.hasMetadataTable()).toBe(true);
+    expect(database.getAppliedVersions()).toEqual([1]);
   });
 
   it('is safe to initialize more than once', async () => {
@@ -33,7 +34,10 @@ describe('initializeLoggerDatabase', () => {
     );
 
     await initializeLoggerDatabase();
-    await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 0 });
+    await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 1 });
     expect(openDatabaseAsyncMock).toHaveBeenCalledTimes(1);
+    expect(
+      database.statements.filter((sql) => sql.includes('CREATE TABLE categories')).length,
+    ).toBe(1);
   });
 });
