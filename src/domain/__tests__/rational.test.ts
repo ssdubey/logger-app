@@ -1,4 +1,5 @@
 import {
+  addRationals,
   createRational,
   divideRationals,
   greatestCommonDivisor,
@@ -141,5 +142,73 @@ describe('divideRationals', () => {
     const invalid = { numerator: 1n, denominator: 0n };
 
     expect(() => divideRationals(createRational(1n, 2n), invalid)).toThrow(DomainValidationError);
+  });
+});
+
+describe('addRationals', () => {
+  it('adds fractions with the same denominator', () => {
+    expectRational(addRationals(createRational(1n, 5n), createRational(2n, 5n)), 3n, 5n);
+  });
+
+  it('adds fractions with different denominators', () => {
+    expectRational(addRationals(createRational(1n, 2n), createRational(1n, 3n)), 5n, 6n);
+  });
+
+  it('normalizes results that share a common factor', () => {
+    expectRational(addRationals(createRational(1n, 6n), createRational(1n, 3n)), 1n, 2n);
+  });
+
+  it('returns the other operand when adding zero', () => {
+    expectRational(addRationals(createRational(0n, 1n), createRational(-4n, 7n)), -4n, 7n);
+    expectRational(addRationals(createRational(4n, 7n), createRational(0n, 9n)), 4n, 7n);
+  });
+
+  it('adds positive and negative operands', () => {
+    expectRational(addRationals(createRational(3n, 4n), createRational(-1n, 4n)), 1n, 2n);
+    expectRational(addRationals(createRational(-3n, 4n), createRational(-1n, 4n)), -1n, 1n);
+  });
+
+  it('cancels to 0/1', () => {
+    expectRational(addRationals(createRational(2n, 3n), createRational(-4n, 6n)), 0n, 1n);
+  });
+
+  it('adds large BigInt values exactly', () => {
+    const large = 2n ** 80n;
+
+    expectRational(
+      addRationals(createRational(large, large + 1n), createRational(1n, large)),
+      large * large + large + 1n,
+      large * (large + 1n),
+    );
+  });
+
+  it('normalizes negative denominators accepted by the Rational API', () => {
+    expectRational(
+      addRationals({ numerator: 1n, denominator: -2n }, { numerator: 1n, denominator: 2n }),
+      0n,
+      1n,
+    );
+    expectRational(
+      addRationals({ numerator: -1n, denominator: -4n }, createRational(1n, 4n)),
+      1n,
+      2n,
+    );
+  });
+
+  it('rejects an operand with a zero denominator', () => {
+    expect(() => addRationals({ numerator: 1n, denominator: 0n }, createRational(1n, 2n))).toThrow(
+      DomainValidationError,
+    );
+  });
+
+  it('does not mutate its operands and returns an immutable result', () => {
+    const left = { numerator: 1n, denominator: 2n };
+    const right = { numerator: 1n, denominator: 3n };
+
+    const result = addRationals(left, right);
+
+    expectRational(left, 1n, 2n);
+    expectRational(right, 1n, 3n);
+    expect(Object.isFrozen(result)).toBe(true);
   });
 });

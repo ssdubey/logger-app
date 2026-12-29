@@ -72,6 +72,21 @@ function assertRational(value: Rational): void {
 }
 
 /**
+ * Adds two rational values exactly: (a/b) + (c/d) = (a×d + c×b)/(b×d).
+ *
+ * The result is normalized by `createRational`.
+ */
+export function addRationals(left: Rational, right: Rational): Rational {
+  assertRational(left);
+  assertRational(right);
+
+  return createRational(
+    left.numerator * right.denominator + right.numerator * left.denominator,
+    left.denominator * right.denominator,
+  );
+}
+
+/**
  * Multiplies two rational values exactly: (a/b) × (c/d) = (a×c)/(b×d).
  */
 export function multiplyRationals(left: Rational, right: Rational): Rational {
