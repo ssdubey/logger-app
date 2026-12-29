@@ -12,6 +12,8 @@ All notable changes to Logger are documented in this file.
 - Added the injectable `IdGenerator` domain port.
 - Added `ExpoCryptoIdGenerator` using Expo Crypto's cryptographically secure UUIDv4 generation.
 - Added unit tests for numeric validation, common validation and UUID generation.
+- Added the predefined unit catalogue, exact rational conversion arithmetic, unit conversion, aggregation and display-unit selection.
+- Added Expo SQLite `~58.0.20`, database connection initialization, and a versioned migration runner. The application schema is not created yet.
 
 ### Verified
 

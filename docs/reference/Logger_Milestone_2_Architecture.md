@@ -14,7 +14,7 @@ Milestone 2 establishes the domain and persistence foundation for Logger.
 
 The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
 
-The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation and injectable UUIDv4 generator have been implemented and tested. SQLite and repository implementation remain pending. Detailed SQL, migration definitions, interfaces and dependency versions must still be validated during implementation.
+The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization and the migration runner are implemented; the application schema, repositories and platform smoke tests remain pending.
 
 ### 1.1 In scope
 
@@ -1232,7 +1232,7 @@ The existing iOS-first strategy does not permit architecture choices that force 
 
 | Dependency / Technology | Decision | Status |
 |---|---|---|
-| Expo SQLite | Local persistent database | Approved direction; implementation pending |
+| Expo SQLite | Local persistent database | Installed as `expo-sqlite` `~58.0.20`; initialization and migration runner implemented; schema and platform smoke tests pending |
 | Expo-compatible UUID generation | Secure UUIDv4 generation | Approved approach; exact API/package verification pending |
 | Zustand | Lightweight UI state | Optional; adopt only if justified by actual UI needs |
 | React Hook Form | Form management | Deferred until UI milestone |

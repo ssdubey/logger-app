@@ -1,6 +1,6 @@
 # Logger — Implementation Status Tracker
 
-> **Last updated:** 2026-12-28  
+> **Last updated:** 2026-12-29  
 > **Current milestone:** Milestone 2 — Architecture and Data Foundation  
 > **Milestone 1:** Complete and verified  
 > **Milestone 2 architecture:** Approved; implementation in progress
@@ -49,42 +49,42 @@ These results describe the Milestone 1 baseline. Milestone 2 has since begun; se
 **Architecture status:** Approved on 2026-12-28.  
 **Implementation status:** In progress.
 
-| Feature / Area | Status | Details / Files | Verification |
-|---|---|---|---|
-| Domain model foundation | Tested | `src/domain/enums/`, `entities/`, `value-objects/` | Typecheck, lint and domain tests passed |
-| Numeric representation | Tested | `src/domain/validation/numeric.ts`; exact decimal parsing and formatting using integer milli-units | Numeric boundary, precision, negative, zero and safe-integer tests passed |
-| Common domain validation | Tested | `src/domain/validation/common.ts` | Calendar dates, timestamps, durations, units, sessions and targets validated |
-| Identifier generation | Tested | `src/domain/ports/id-generator.ts`; `src/platform/shared/expo-crypto-id-generator.ts` | Injectable UUIDv4 generator tests passed |
-| Expo Crypto dependency | Tested | `expo-crypto` in `package.json` | iOS native development build compiled and launched |
-| Unit catalogue and conversion | Not started | Central predefined unit catalogue; custom units independent | Compatibility and conversion tests pending |
-| Expo SQLite dependency | Not started | Approved production persistence direction | SDK compatibility and API validation pending |
-| Database initialization | Not started | Shared database bootstrap and connection configuration | iOS and Android validation pending |
-| Versioned migrations | Not started | Immutable, forward-only migration sequence | Fresh-install and upgrade tests pending |
-| Initial logical schema | Not started | Tables and constraints in architecture reference | Constraint and integrity tests pending |
-| Repository contracts | Not started | Ports and Adapters; database-independent interfaces | Boundary review pending |
-| SQLite repositories | Not started | Implementations and row mappers in `src/data/` | Persistence tests pending |
-| Transaction management | Not started | Application use cases own multi-repository transactions | Atomicity tests pending |
-| Node built-in SQLite evaluation | Not started | Evaluate Node 26 `node:sqlite` | Feasibility pending |
-| Expo SQLite platform smoke tests | Not started | Test production SQLite adapter | iOS and Android validation pending |
-| UI state management | Not started | Zustand optional; only adopt if justified | Evaluate actual UI requirements |
+| Feature / Area                   | Status      | Details / Files                                                                                        | Verification                                                                                            |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Domain model foundation          | Tested      | `src/domain/enums/`, `entities/`, `value-objects/`                                                     | Typecheck, lint and domain tests passed                                                                 |
+| Numeric representation           | Tested      | `src/domain/validation/numeric.ts`; exact decimal parsing and formatting using integer milli-units     | Numeric boundary, precision, negative, zero and safe-integer tests passed                               |
+| Common domain validation         | Tested      | `src/domain/validation/common.ts`                                                                      | Calendar dates, timestamps, durations, units, sessions and targets validated                            |
+| Identifier generation            | Tested      | `src/domain/ports/id-generator.ts`; `src/platform/shared/expo-crypto-id-generator.ts`                  | Injectable UUIDv4 generator tests passed                                                                |
+| Expo Crypto dependency           | Tested      | `expo-crypto` in `package.json`                                                                        | iOS native development build compiled and launched                                                      |
+| Unit catalogue and conversion    | Tested      | `src/domain/units/` catalogue, rational arithmetic, conversion, aggregation and display-unit selection | Domain unit tests passed                                                                                |
+| Expo SQLite dependency           | Implemented | `expo-sqlite` `~58.0.20` installed with `npx expo install expo-sqlite`; config plugin added            | Package version matches Expo SDK 58. Native rebuild and platform smoke tests pending                    |
+| Database initialization          | Tested      | `src/data/sqlite/database/`: open `logger.db`, enable and verify foreign keys, request and verify WAL  | Jest tests with a fake query surface passed. iOS and Android runtime validation pending                 |
+| Versioned migrations             | Tested      | Empty Step 4 registry; `schema_migrations` infrastructure and exclusive-transaction runner             | Ordering, validation, rollback and retry tests passed with a fake. Native transaction behaviour pending |
+| Initial logical schema           | Not started | Tables and constraints in architecture reference                                                       | Constraint and integrity tests pending                                                                  |
+| Repository contracts             | Not started | Ports and Adapters; database-independent interfaces                                                    | Boundary review pending                                                                                 |
+| SQLite repositories              | Not started | Implementations and row mappers in `src/data/`                                                         | Persistence tests pending                                                                               |
+| Transaction management           | Not started | Application use cases own multi-repository transactions                                                | Atomicity tests pending                                                                                 |
+| Node built-in SQLite evaluation  | Not started | Evaluate Node 26 `node:sqlite`                                                                         | Feasibility pending                                                                                     |
+| Expo SQLite platform smoke tests | Not started | Test production SQLite adapter                                                                         | iOS and Android validation pending                                                                      |
+| UI state management              | Not started | Zustand optional; only adopt if justified                                                              | Evaluate actual UI requirements                                                                         |
 
 ### Milestone 2 implementation sequence
 
-| Step | Deliverable | Status |
-|---|---|---|
-| 1 | Domain enums, entities and value types | Tested |
-| 2.1 | Numeric representation and validation | Tested |
-| 2.2 | Common domain validation rules | Tested |
-| 2.3 | Injectable UUIDv4 ID generator | Tested |
-| 3 | Unit catalogue and conversion foundation | Not started |
-| 4 | SQLite initialization and migration runner | Not started |
-| 5 | Initial schema and constraints | Not started |
-| 6 | Repository interfaces and SQLite implementations | Not started |
-| 7 | Transaction management and application use-case boundary | Not started |
-| 8 | Domain and SQLite integration tests | Not started |
-| 9 | iOS persistence smoke test | Not started |
-| 10 | Android compatibility validation | Not started |
-| 11 | Final documentation and implementation-status reconciliation | In progress |
+| Step | Deliverable                                                  | Status      |
+| ---- | ------------------------------------------------------------ | ----------- |
+| 1    | Domain enums, entities and value types                       | Tested      |
+| 2.1  | Numeric representation and validation                        | Tested      |
+| 2.2  | Common domain validation rules                               | Tested      |
+| 2.3  | Injectable UUIDv4 ID generator                               | Tested      |
+| 3    | Unit catalogue and conversion foundation                     | Tested      |
+| 4    | SQLite initialization and migration runner                   | Tested      |
+| 5    | Initial schema and constraints                               | Not started |
+| 6    | Repository interfaces and SQLite implementations             | Not started |
+| 7    | Transaction management and application use-case boundary     | Not started |
+| 8    | Domain and SQLite integration tests                          | Not started |
+| 9    | iOS persistence smoke test                                   | Not started |
+| 10   | Android compatibility validation                             | Not started |
+| 11   | Final documentation and implementation-status reconciliation | In progress |
 
 No Milestone 3 UI work should be mixed into this milestone.
 

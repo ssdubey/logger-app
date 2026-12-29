@@ -1,7 +1,8 @@
 # Logger — Architecture Overview
 
-**Status:** Milestone 1 complete; Milestone 2 architecture approved and implementation in progress  
-> **Updated:** 28 December 2026
+**Status:** Milestone 1 complete; Milestone 2 architecture approved and implementation in progress
+
+> **Updated:** 29 December 2026
 
 This document describes the architectural design of Logger. It distinguishes implemented foundations from approved future architecture. The detailed Milestone 2 design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -180,7 +181,18 @@ Predefined unit conversions belong in the domain layer. Custom units remain inde
 - Store audit timestamps in UTC.
 - Preserve historical records and snapshots.
 
-The exact schema and migration implementation must be validated during Milestone 2.
+**Implemented infrastructure (Step 4):**
+
+- Production dependency: `expo-sqlite` `~58.0.20`, installed with `npx expo install expo-sqlite`.
+- Database file: `logger.db`, opened through `src/data/sqlite/database/database-client.ts`.
+- Initialization enables `PRAGMA foreign_keys = ON` and verifies the result, then requests and verifies `WAL` journal mode.
+- The migration runner creates the infrastructure table `schema_migrations` (`version`, `name`, `applied_at`). This table is not the application schema.
+- Registered migrations are validated, sorted by version, and applied only when pending. Each migration and its metadata insert run in `withExclusiveTransactionAsync`.
+- The Step 4 migration registry is empty. Schema version is `0` until Step 5 adds the first application migration.
+- Database initialization is not yet wired into application UI bootstrap.
+- iOS and Android SQLite smoke tests remain pending. Jest tests use a fake query surface and do not prove native Expo SQLite transaction behaviour.
+
+`withExclusiveTransactionAsync` opens a separate connection and issues `BEGIN` before the migration callback. SQLite ignores `PRAGMA foreign_keys` inside a transaction, so foreign-key enforcement is established and verified on the primary connection. WAL mode is stored on the database file.
 
 ### 5.4 Repository architecture
 
