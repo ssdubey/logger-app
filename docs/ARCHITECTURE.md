@@ -224,7 +224,7 @@ Application use cases own transaction boundaries for operations spanning multipl
 
 Lookups return `null` when a record is absent. Persistence failures throw `PersistenceError`. Date queries use `CalendarDate`.
 
-Normal activity and category lists exclude archived and deleted records. `listEntriesByDate` and `listSessionsByDailyEntry` exclude soft-deleted records. `listDeletedEntries` and `listDeletedSessions` return those records for recovery. `listEntriesPurgeableAt` and `listSessionsPurgeableAt` return soft-deleted records whose retention deadline has passed. Lookups by id still return archived or deleted records.
+Normal activity, category and tracking-field lists exclude archived and deleted records. `listArchived` returns archived records that are not soft-deleted, and `listDeleted` returns soft-deleted records that have not been purged. `listEntriesByDate` and `listSessionsByDailyEntry` exclude soft-deleted records. `listDeletedEntries` and `listDeletedSessions` return those records for recovery. `listEntriesPurgeableAt` and `listSessionsPurgeableAt` return soft-deleted records whose retention deadline has passed. Lookups by id still return archived or deleted records.
 
 `ReportConfiguration` stores `updatedAt` only, matching `report_configurations`. `UndoRecord` includes `sequenceNumber` and `summary` as well as the versioned JSON payload. Boolean targets may be true or false.
 
