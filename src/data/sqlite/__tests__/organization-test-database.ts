@@ -2,8 +2,14 @@ import { initialSchemaMigration } from '../migrations/001_initial_schema';
 import { SqliteActivityRepository } from '../repositories/sqlite-activity-repository';
 import { SqliteCategoryRepository } from '../repositories/sqlite-category-repository';
 import { SqliteDailyLogRepository } from '../repositories/sqlite-daily-log-repository';
+import { SqliteReportConfigurationRepository } from '../repositories/sqlite-report-configuration-repository';
+import { SqliteScheduleRepository } from '../repositories/sqlite-schedule-repository';
 import { SqliteSessionRepository } from '../repositories/sqlite-session-repository';
+import { SqliteSettingsRepository } from '../repositories/sqlite-settings-repository';
+import { SqliteShortcutRepository } from '../repositories/sqlite-shortcut-repository';
+import { SqliteTargetRepository } from '../repositories/sqlite-target-repository';
 import { SqliteTrackingFieldRepository } from '../repositories/sqlite-tracking-field-repository';
+import { SqliteUndoRepository } from '../repositories/sqlite-undo-repository';
 import { NodeSqliteExecutor } from './node-sqlite-executor';
 
 export interface OrganizationTestDatabase {
@@ -11,8 +17,14 @@ export interface OrganizationTestDatabase {
   readonly categories: SqliteCategoryRepository;
   readonly activities: SqliteActivityRepository;
   readonly trackingFields: SqliteTrackingFieldRepository;
+  readonly schedules: SqliteScheduleRepository;
   readonly dailyLogs: SqliteDailyLogRepository;
   readonly sessions: SqliteSessionRepository;
+  readonly targets: SqliteTargetRepository;
+  readonly shortcuts: SqliteShortcutRepository;
+  readonly reportConfiguration: SqliteReportConfigurationRepository;
+  readonly undo: SqliteUndoRepository;
+  readonly settings: SqliteSettingsRepository;
   close(): void;
 }
 
@@ -32,8 +44,14 @@ export async function openOrganizationTestDatabase(): Promise<OrganizationTestDa
     categories: new SqliteCategoryRepository(database),
     activities: new SqliteActivityRepository(database),
     trackingFields: new SqliteTrackingFieldRepository(database),
+    schedules: new SqliteScheduleRepository(database),
     dailyLogs: new SqliteDailyLogRepository(database),
     sessions: new SqliteSessionRepository(database),
+    targets: new SqliteTargetRepository(database),
+    shortcuts: new SqliteShortcutRepository(database),
+    reportConfiguration: new SqliteReportConfigurationRepository(database),
+    undo: new SqliteUndoRepository(database),
+    settings: new SqliteSettingsRepository(database),
     close() {
       database.close();
     },

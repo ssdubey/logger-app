@@ -16,8 +16,14 @@ export {
   SqliteActivityRepository,
   SqliteCategoryRepository,
   SqliteDailyLogRepository,
+  SqliteReportConfigurationRepository,
+  SqliteScheduleRepository,
   SqliteSessionRepository,
+  SqliteSettingsRepository,
+  SqliteShortcutRepository,
+  SqliteTargetRepository,
   SqliteTrackingFieldRepository,
+  SqliteUndoRepository,
 } from './repositories';
 export type { Migration } from './migrations';
 export type { InitializedDatabase } from './database/initialize-database';

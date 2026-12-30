@@ -118,7 +118,7 @@ The navigation shell is implemented. Functional feature screens belong to later 
 
 ## 5. Domain, Data and Persistence Architecture
 
-**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. SQLite adapters for categories, activities, tracking fields, daily logs and sessions are implemented and integration-tested with Node `node:sqlite`. The remaining repository adapters, transaction management and native SQLite platform validation remain pending.
+**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. All 11 SQLite repository adapters are implemented and integration-tested with Node `node:sqlite`. Transaction management and native Expo SQLite platform validation remain pending.
 
 The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -208,7 +208,7 @@ Application use cases own transaction boundaries for operations spanning multipl
 
 **Implemented contracts (Step 6A):** interfaces live in `src/domain/ports/repositories/`.
 
-**Implemented adapters (Steps 6B and 6C):** `SqliteCategoryRepository`, `SqliteActivityRepository`, `SqliteTrackingFieldRepository`, `SqliteDailyLogRepository` and `SqliteSessionRepository` live in `src/data/sqlite/repositories/`, with row mappers in `src/data/sqlite/mappers/`. They use the shared Logger database connection and parameterized SQL. `save` upserts the complete domain entity. Daily-entry and session lookups keep the documented soft-deletion, disabled-entry and purge scopes. Permanent deletion of a daily entry or session removes child rows in multiple statements; those statements are not atomic until Step 7. The remaining six repository adapters are not implemented yet.
+**Implemented adapters (Steps 6B–6D):** all 11 repository adapters live in `src/data/sqlite/repositories/`, with row mappers in `src/data/sqlite/mappers/`. They use the shared Logger database connection and parameterized SQL. `save` upserts the complete domain entity. Daily-entry and session lookups keep the documented soft-deletion, disabled-entry and purge scopes. Permanent deletion of a daily entry or session removes child rows in multiple statements; those statements are not atomic until Step 7. Adapter behaviour has been integration-tested with Node `node:sqlite`. Native Expo SQLite validation is still pending.
 
 | Repository                      | Tables                                                  |
 | ------------------------------- | ------------------------------------------------------- |
@@ -346,6 +346,6 @@ The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.m
 
 Milestone 1 — Project Foundation is complete and verified.
 
-Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. SQLite adapters for categories, activities, tracking fields, daily logs and sessions are implemented and tested with Node `node:sqlite`. The remaining repository adapters, transaction management and native SQLite platform validation remain pending.
+Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, migration version 1 of the application schema, repository contracts, and all 11 SQLite repository adapters are implemented. Adapter integration tests use Node `node:sqlite`. Transaction management and native SQLite platform validation remain pending.
 
 Do not infer implementation completion from this architecture document.

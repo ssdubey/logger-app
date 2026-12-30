@@ -14,7 +14,7 @@ Milestone 2 establishes the domain and persistence foundation for Logger.
 
 The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
 
-The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, migration version 1 of the application schema, repository contracts, and the category, activity, tracking-field, daily-log and session SQLite adapters are implemented. The remaining repository adapters, transaction management and platform smoke tests remain pending.
+The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, migration version 1 of the application schema, repository contracts, and all 11 SQLite repository adapters are implemented. Transaction management and platform smoke tests remain pending.
 
 ### 1.1 In scope
 
@@ -966,7 +966,7 @@ Use Ports and Adapters (Hexagonal Architecture).
 
 Interfaces belong in the domain/application boundary, not in the SQLite implementation.
 
-Implemented Step 6A interfaces, matching the proposed boundaries below. Child tables are grouped with the record that owns them. SQLite adapters for `CategoryRepository`, `ActivityRepository`, `TrackingFieldRepository`, `DailyLogRepository` and `SessionRepository` are implemented. The remaining adapters remain pending.
+Implemented Step 6A interfaces, matching the proposed boundaries below. Child tables are grouped with the record that owns them. SQLite adapters for all 11 repository contracts are implemented.
 
 Proposed interfaces:
 
@@ -996,7 +996,7 @@ src/data/sqlite/
   mappers/
 ```
 
-`SqliteCategoryRepository`, `SqliteActivityRepository`, `SqliteTrackingFieldRepository`, `SqliteDailyLogRepository` and `SqliteSessionRepository` are implemented. They persist the complete domain entity, translate storage failures to `PersistenceError`, and keep the documented list scopes. Daily-log and session adapters also persist field snapshots and session values. Permanent deletion of a parent record deletes its children in multiple statements; that sequence is not atomic until Step 7. The other repository adapters are not implemented yet.
+All 11 SQLite repository adapters are implemented. They persist the complete domain entity, translate storage failures to `PersistenceError`, and keep the documented list scopes. Daily-log and session adapters also persist field snapshots and session values. Permanent deletion of a parent record deletes its children in multiple statements; that sequence is not atomic until Step 7. Adapter integration tests use Node `node:sqlite`. Native Expo SQLite validation remains pending.
 
 Responsibilities:
 
@@ -1293,7 +1293,7 @@ No Milestone 3 UI work should be mixed into this milestone.
 | UUIDv4 IDs | Approved | Injectable ID-generation interface |
 | `BigInt`/rational conversion arithmetic | Recommended | Validate implementation complexity |
 | Versioned immutable migrations | Approved direction | Implementation pending |
-| Ports and Adapters repositories | Approved direction | Contracts implemented; category, activity, tracking-field, daily-log and session adapters implemented |
+| Ports and Adapters repositories | Approved direction | Contracts and all 11 SQLite adapters implemented; native Expo SQLite validation pending |
 | Zustand | Optional | Only if actual UI need is demonstrated |
 | Node built-in SQLite for tests | Evaluated | Suitable for repository integration tests; Expo SQLite remains production |
 | Historical category-path snapshot | Design requirement | Preserve hierarchy meaning |

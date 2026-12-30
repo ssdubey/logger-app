@@ -6,9 +6,9 @@ Current contents:
 
 - `sqlite/database/` — open `logger.db`, configure foreign keys and WAL, and run migrations.
 - `sqlite/migrations/001_initial_schema.ts` — migration version 1, creating the approved application tables.
-- `sqlite/mappers/` and `sqlite/repositories/` — SQLite adapters for categories, activities, tracking fields, daily logs, field snapshots, sessions and session values.
+- `sqlite/mappers/` and `sqlite/repositories/` — SQLite adapters for all 11 domain repository contracts.
 
-`schema_migrations` is migration infrastructure only. Schedule, target, shortcut, report-configuration, undo and settings adapters are not implemented yet. Permanent parent deletion currently issues multiple statements and is not wrapped in a repository transaction.
+`schema_migrations` is migration infrastructure only. Permanent parent deletion currently issues multiple statements and is not wrapped in a repository transaction. Adapter integration tests use Node `node:sqlite`. Native Expo SQLite validation remains pending.
 
 Boundary rule:
 
