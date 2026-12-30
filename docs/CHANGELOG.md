@@ -2,7 +2,7 @@
 
 All notable changes to Logger are documented in this file.
 
-## [Unreleased] — Milestone 2 Domain Foundation
+## [Unreleased] — Milestone 2 (Architecture and Data Foundation)
 
 ### Added
 
@@ -26,9 +26,13 @@ All notable changes to Logger are documented in this file.
 
 ### Changed
 
+- Added `withConfiguredExclusiveTransactionAsync` and `createLoggerSqliteConnection` (`src/data/sqlite/database/exclusive-transaction.ts`) so exclusive transactions open a dedicated connection (`useNewConnection: true`), enable and verify `PRAGMA foreign_keys = ON` and `WAL` before `BEGIN IMMEDIATE;`, commit/rollback, and always close the connection.
+- Added synchronous nested-transaction re-entry guard and unit tests in `ExpoSqliteTransactionRunner` (`expo-sqlite-transaction-runner.test.ts`).
+- Added temporary development-only SQLite smoke test (`src/dev/sqlite-smoke-test.ts`).
 - Serialized independent concurrent application transactions instead of rejecting a second `run()` call as nested.
 - Added missing domain validation edge cases and Node SQLite tests for uniqueness, cross-entry snapshot references, stored numeric range, migration rollback and database reopening.
 - Consolidated Step 8 coverage with reopen persistence, malformed stored schedule and undo data, remaining uniqueness checks, list ordering, and a successful transactional permanent delete.
+- Reconciled Milestone 2 documentation across `README.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/CHANGELOG.md`, and `docs/reference/Logger_Milestone_2_Architecture.md`.
 
 ### Verified
 
@@ -37,6 +41,7 @@ All notable changes to Logger are documented in this file.
 - `npm run format:check`
 - `npm test -- --watchAll=false`
 - `npm run ios` — native iOS build and simulator launch succeeded.
+- Previously reported iOS simulator and Android emulator native SQLite smoke tests passed (13/13 checks on each platform after the exclusive-transaction fix; not rerun in the final closure pass).
 
 ## [0.1.0] — 2026-12-27 (Milestone 1 — Project Foundation)
 

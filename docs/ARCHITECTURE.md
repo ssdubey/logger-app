@@ -1,8 +1,8 @@
 # Logger — Architecture Overview
 
-**Status:** Milestone 1 complete; Milestone 2 architecture approved and implementation in progress
+**Status:** Milestone 1 complete; Milestone 2 complete
 
-> **Updated:** 29 December 2026
+> **Updated:** 30 December 2026
 
 This document describes the architectural design of Logger. It distinguishes implemented foundations from approved future architecture. The detailed Milestone 2 design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -118,7 +118,7 @@ The navigation shell is implemented. Functional feature screens belong to later 
 
 ## 5. Domain, Data and Persistence Architecture
 
-**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, the application schema through migration version 2, and repository contracts are implemented. All 11 SQLite repository adapters are implemented and integration-tested with Node `node:sqlite`. Application transaction management is implemented. Native Expo SQLite platform validation remains pending.
+**Status:** Architecture approved and Milestone 2 implemented. Domain foundation, validation, unit catalogue and conversion, Expo SQLite initialization, migration infrastructure, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented and tested. Native iOS simulator and Android emulator SQLite smoke tests were previously reported passing (13/13 checks on each platform after the exclusive-transaction fix).
 
 The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -190,10 +190,10 @@ Predefined unit conversions belong in the domain layer. Custom units remain inde
 - The migration runner creates the infrastructure table `schema_migrations` (`version`, `name`, `applied_at`). This table is not the application schema.
 - Registered migrations are validated, sorted by version, and applied only when pending. Each migration and its metadata insert run in `withExclusiveTransactionAsync`. Concurrent migration runs on the same connection are serialized, and applied versions are re-read inside the exclusive transaction so a migration cannot be applied twice.
 - Migration version 1, `initial_schema`, creates the 15 approved application tables. Migration version 2, `report_configuration_singleton`, enforces zero or one global report-configuration row. After a successful initialization the schema version is `2`. Populated `numeric_milli` columns are constrained to the approved stored integer range.
-- Database initialization is not yet wired into application UI bootstrap.
-- iOS and Android SQLite smoke tests remain pending. Jest tests use a fake query surface and do not prove native Expo SQLite transaction behaviour.
+- Database initialization is intentionally lazy for Milestone 2 (called by `ExpoSqliteTransactionRunner` and `openSqliteRepositories()`) rather than wired into `src/app/_layout.tsx`, because current tab screens are placeholders. Startup wiring with loading/error handling belongs in Milestone 3 when screens read persisted data.
+- Previously reported iOS simulator and Android emulator SQLite smoke tests passed (13/13 checks on each platform after the exclusive-transaction fix). Jest unit tests use a fake query surface for fast control-flow verification.
 
-`withExclusiveTransactionAsync` opens a separate connection and issues `BEGIN` before the migration callback. SQLite ignores `PRAGMA foreign_keys` inside a transaction, so foreign-key enforcement is established and verified on the primary connection. WAL mode is stored on the database file.
+Exclusive transactions are handled by `withConfiguredExclusiveTransactionAsync` in `src/data/sqlite/database/exclusive-transaction.ts`, which opens a separate connection (`useNewConnection: true`), runs `configureSqliteConnection` (`PRAGMA foreign_keys = ON` and `WAL` verification) **before** issuing `BEGIN IMMEDIATE;`, commits or rolls back, and closes the connection in `finally`. This avoids SQLite ignoring `PRAGMA foreign_keys` inside Expo's built-in `withExclusiveTransactionAsync` transaction callback.
 
 ### 5.4 Repository architecture
 
@@ -210,9 +210,9 @@ Application use cases own transaction boundaries for operations spanning multipl
 
 **Implemented adapters (Steps 6B–6D):** all 11 repository adapters live in `src/data/sqlite/repositories/`, with row mappers in `src/data/sqlite/mappers/`. They use the shared Logger database connection and parameterized SQL. `save` upserts the complete domain entity. Daily-entry and session lookups keep the documented soft-deletion, disabled-entry and purge scopes. Permanent deletion of a daily entry or session removes child rows in multiple statements on the injected executor. Those statements become atomic when the caller runs them inside an application transaction. Adapter behaviour has been integration-tested with Node `node:sqlite`. Native Expo SQLite validation is still pending.
 
-**Implemented transactions (Step 7):** `TransactionRunner` in `src/services/application/transaction/` is the application contract. `run` gives the callback a `Repositories` collection bound to that transaction. Application code cannot obtain the non-transactional connection from that callback. `ExpoSqliteTransactionRunner` serializes independent `run()` calls, then calls `withExclusiveTransactionAsync`, builds a fresh repository collection from the transaction connection Expo supplies, and lets callback failures propagate so Expo can roll back. A failed transaction does not block the next queued transaction. Nested `run()` calls from inside a transaction callback are unsupported and are not detected at runtime; a nested call would wait for the outer transaction and deadlock. The shared `logger.db` connection and initialization path are unchanged.
+**Implemented transactions (Step 7):** `TransactionRunner` in `src/services/application/transaction/` is the application contract. `run` gives the callback a `Repositories` collection bound to that transaction. Application code cannot obtain the non-transactional connection from that callback. `ExpoSqliteTransactionRunner` serializes independent `run()` calls via `createAsyncQueue()`, calls `database.withExclusiveTransactionAsync` (backed by `withConfiguredExclusiveTransactionAsync`, which opens a dedicated connection, enables and verifies `PRAGMA foreign_keys = ON` and `WAL`, then issues `BEGIN IMMEDIATE;`), builds a fresh repository collection from that transaction connection, commits or rolls back, and closes the connection in `finally`. A failed transaction does not block the next queued transaction. Nested `run()` calls are unsupported: synchronous re-entry inside an active callback throws immediately at runtime, while async nesting after an `await` cannot be reliably distinguished from independent concurrent calls without async context propagation (not available in Hermes/React Native) and would deadlock on the queue. The shared `logger.db` connection and lazy initialization path are unchanged.
 
-Expo SQLite SDK 58 opens a separate connection for the exclusive transaction and issues `BEGIN` before the callback. SQLite ignores `PRAGMA foreign_keys` inside a transaction, so foreign-key enforcement for exclusive transactions depends on the new connection inheriting or already having foreign keys enabled. That behaviour still requires iOS and Android validation.
+Because `withConfiguredExclusiveTransactionAsync` opens a dedicated connection and configures `PRAGMA foreign_keys = ON` before `BEGIN IMMEDIATE;`, foreign-key enforcement is guaranteed inside exclusive transactions rather than relying on Expo's built-in wrapper. Previously reported iOS simulator and Android emulator native smoke tests verified this behaviour (13/13 checks passing on each platform).
 
 Node integration tests use a test-only `NodeSqliteConnection`. It serializes exclusive transactions, issues `BEGIN IMMEDIATE`, runs the callback on a distinct executor over the same database, then `COMMIT` or `ROLLBACK`. Writes through the outer executor are refused while the transaction is open. These tests prove rollback, commit and queued concurrent transactions on Node SQLite. They do not prove Expo SQLite transaction behaviour on device.
 
@@ -354,6 +354,6 @@ The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.m
 
 Milestone 1 — Project Foundation is complete and verified.
 
-Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented. Domain and SQLite integration tests, including Node `node:sqlite` migration, constraint, reopen and transaction coverage, have been audited and extended. Native SQLite platform validation remains pending. Shortcut case-insensitive uniqueness still depends on unimplemented domain normalization.
+Milestone 2 — Architecture and Data Foundation is complete. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization (lazy) and migration infrastructure, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management (with `withConfiguredExclusiveTransactionAsync` and a synchronous nested-transaction guard) are implemented and tested. Domain and SQLite integration tests (including Node `node:sqlite` migration, constraint, reopen and transaction coverage) pass, and previously reported iOS simulator and Android emulator native SQLite smoke tests passed (13/13 checks on each platform). Shortcut case-insensitive normalization in the domain layer remains upcoming work before Milestone 4.
 
 Do not infer implementation completion from this architecture document.

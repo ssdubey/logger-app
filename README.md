@@ -1,10 +1,10 @@
 # Logger
 
-> **Last updated:** 2026-12-28  
-> **Current milestone:** Milestone 2 — Architecture and Data Foundation  
+> **Last updated:** 2026-12-30  
+> **Current milestone:** Milestone 2 — Architecture and Data Foundation (complete)  
 > **Milestone 1:** Complete and verified  
-> **Milestone 2 architecture:** Approved; implementation in progress  
-> **Branch:** `feature/initial-dev`
+> **Milestone 2 architecture:** Approved and implemented  
+> **Branch:** `feature/helium-dev-2`
 
 ---
 
@@ -42,28 +42,26 @@ Examples (not restrictions): exercise and fitness, reading and learning, persona
 
 ## 4. Technology Stack
 
-| Area                    | Choice                                               | Version / Status                           |
-| ----------------------- | ---------------------------------------------------- | ------------------------------------------ |
-| Framework               | React Native                                         | `0.88.2`                                   |
-| UI Runtime              | React                                                | `19.3.0`                                   |
-| Language                | TypeScript (strict)                                  | `~6.0.3`                                   |
-| Platform Tooling        | Expo SDK 58 + Development Builds (`expo-dev-client`) | `~58.1.5` / `~58.0.23`                     |
-| Navigation              | Expo Router (typed file-based routes)                | `~58.1.2`                                  |
-| Icons                   | `@expo/vector-icons` (`Ionicons`)                    | `^15.1.1`                                  |
-| Linting                 | ESLint 9 (`eslint-config-expo/flat`)                 | `^9.39.1`                                  |
-| Formatting              | Prettier                                             | `^3.10.3`                                  |
-| Testing                 | Jest + `jest-expo` + React Native Testing Library    | `^30.5.2` / `~58.0.18` / `^14.1.1`         |
-| Database                | Expo SQLite                                          | Approved direction; not installed yet      |
-| Migrations              | Versioned, immutable SQLite migrations               | Approved direction; not implemented        |
-| Repository Architecture | Ports and Adapters                                   | Approved direction; not implemented        |
-| Identifier Strategy     | UUIDv4 through injectable interface                  | Approved; not implemented                  |
-| Numeric Storage         | `numeric_milli INTEGER`                              | Approved; not implemented                  |
-| UI State                | React state/Context; Zustand optional                | No decision to install Zustand             |
-| Test SQLite Driver      | Node 26 built-in `node:sqlite`                       | Approved for evaluation; not yet evaluated |
-Identifier Strategy	| UUIDv4 through injectable interface	| Implemented and tested |
-Numeric Storage	| numeric_milli INTEGER	| Implemented and tested |
-Domain Validation	| Pure TypeScript validation	| Implemented and tested |
-Expo Crypto	| Cryptographically secure UUIDv4 generation	| ~58.0.9; implemented and tested |
+| Area                    | Choice                                               | Version / Status                         |
+| ----------------------- | ---------------------------------------------------- | ---------------------------------------- |
+| Framework               | React Native                                         | `0.88.2`                                 |
+| UI Runtime              | React                                                | `19.3.0`                                 |
+| Language                | TypeScript (strict)                                  | `~6.0.3`                                 |
+| Platform Tooling        | Expo SDK 58 + Development Builds (`expo-dev-client`) | `~58.1.5` / `~58.0.23`                   |
+| Navigation              | Expo Router (typed file-based routes)                | `~58.1.2`                                |
+| Icons                   | `@expo/vector-icons` (`Ionicons`)                    | `^15.1.1`                                |
+| Linting                 | ESLint 9 (`eslint-config-expo/flat`)                 | `^9.39.1`                                |
+| Formatting              | Prettier                                             | `^3.10.3`                                |
+| Testing                 | Jest + `jest-expo` + React Native Testing Library    | `^30.5.2` / `~58.0.18` / `^14.1.1`       |
+| Database                | Expo SQLite (`expo-sqlite`)                          | `~58.0.20`; implemented and tested       |
+| Migrations              | Versioned, immutable SQLite migrations (v1, v2)      | Implemented and tested                   |
+| Repository Architecture | Ports and Adapters (11 SQLite adapters + mappers)    | Implemented and tested                   |
+| Identifier Strategy     | UUIDv4 through injectable interface                  | Implemented and tested                   |
+| Numeric Storage         | `numeric_milli INTEGER`                              | Implemented and tested                   |
+| Domain Validation       | Pure TypeScript validation + unit conversion         | Implemented and tested                   |
+| Expo Crypto             | Cryptographically secure UUIDv4 generation           | `~58.0.9`; implemented and tested        |
+| UI State                | React state/Context; Zustand optional                | No decision to install Zustand           |
+| Test SQLite Driver      | Node 26 built-in `node:sqlite`                       | Evaluated and used for integration tests |
 
 Dependencies must be installed only when the implementation step requires them. Verify Expo SDK compatibility before installing Expo modules.
 
@@ -86,7 +84,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/reference/Logger_Mile
 
 ### 5.1 Approved Milestone 2 architecture
 
-Milestone 2 architecture has been approved and implementation is progressing incrementally. The domain foundation, numeric validation, common validation and UUIDv4 generation are implemented and tested. Persistence implementation remains pending.
+Milestone 2 implementation is complete. Domain foundation, numeric and common validation, injectable UUIDv4 generation, unit catalogue/conversion, Expo SQLite initialization (lazy), migrations v1–v2, all 11 repository contracts/adapters/mappers, and transaction management with a configured exclusive connection are implemented and tested.
 
 **Domain**
 
@@ -208,7 +206,7 @@ See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for full deta
 
 ## 10. Pending Features
 
-- **Milestone 2:** Domain models, numeric validation, UUID generation, SQLite initialization/schema/migrations, repositories, transaction management, persistence tests and state-management evaluation.
+- **Milestone 2:** Complete — domain models, validation, unit conversions, UUID generation, SQLite initialization/migrations (v1–v2), 11 repository contracts/adapters, transaction management, Node `node:sqlite` integration tests, and previously reported iOS/Android native SQLite smoke tests (13/13 checks passing on each platform).
 - **Milestone 3:** Category/activity CRUD, unlimited nesting, reorder, duplicate, archive/restore, delete, hierarchical and flat views.
 - **Milestone 4:** Recurring schedules, daily snapshots, date navigation, Boolean/Numeric/Text/Time fields, shortcut dictionary, multi-session inline editing, auto-save, daily list duplication.
 - **Milestone 5:** Effective-dated targets, daily overrides, manual status overrides, unit conversions, aggregation and completion rules.
@@ -335,24 +333,18 @@ npm test              # Jest + React Native Testing Library
 **Milestone 2 — Architecture and Data Foundation**
 
 - Architecture approved on 2026-12-28.
-- Domain foundation implemented and tested.
-- Numeric validation implemented and tested.
-- Common domain validation implemented and tested.
-- Injectable UUIDv4 generation implemented and tested.
-- Expo Crypto added and verified through a successful iOS native build.
-- SQLite initialization, migrations and repositories remain pending.
+- Domain foundation, numeric validation, common validation, injectable UUIDv4 generation, and unit catalogue/conversion implemented and tested.
+- Expo SQLite (`~58.0.20`), database initialization (lazy), versioned migrations (v1, v2), all 11 repository contracts/adapters/mappers, and transaction management (`withConfiguredExclusiveTransactionAsync` + `ExpoSqliteTransactionRunner`) implemented and tested.
+- Synchronous nested-transaction runtime guard added to `ExpoSqliteTransactionRunner`.
+- Previously reported iOS simulator and Android emulator native SQLite smoke tests passed (13/13 checks on each platform after the exclusive-transaction fix).
 
 ## 20. Next Recommended Task
 
-Begin Milestone 2 implementation in the agreed sequence:
+Milestone 2 is complete and ready for closure. Next steps:
 
-1. Create pure TypeScript domain enums, entities and value types.
-2. Implement numeric validation and the injectable UUIDv4 ID-generation abstraction.
-3. Add unit tests for these domain rules.
-4. Run the existing quality gates before moving to unit catalogue and persistence work.
-
-Do not install SQLite or Zustand before their respective implementation steps require them. Do not begin Milestone 3 UI work during Milestone 2.
+1. Remove temporary development smoke-test files (`src/dev/bigint-smoke-test.ts`, `src/dev/sqlite-smoke-test.ts`) and the import in `src/app/_layout.tsx` when ready.
+2. Begin Milestone 3 (Category and activity management UI and use cases), including wiring `initializeLoggerDatabase()` into startup when screens need persisted data.
 
 ## 21. Last Updated
 
-`2026-12-28`
+`2026-12-30`

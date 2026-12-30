@@ -1,8 +1,8 @@
 
 # Logger — Milestone 2 Architecture and Data Foundation
 
-> **Status:** Architecture approved; implementation in progress  
-> **Date:** 28 December 2026
+> **Status:** Architecture approved; Milestone 2 complete  
+> **Date:** 30 December 2026
 > **Scope:** Domain model, local database, persistence boundaries and data-integrity foundation  
 > **Supersedes:** Nothing. This document refines the original Antigravity proposal; the original is retained unchanged as a reference.
 
@@ -14,7 +14,7 @@ Milestone 2 establishes the domain and persistence foundation for Logger.
 
 The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
 
-The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented. Domain and Node SQLite integration coverage has been audited and extended. Platform smoke tests remain pending.
+The architecture direction and consequential decisions recorded in Section 19 have been approved and implemented. Domain foundation, numeric and common validation, injectable UUIDv4 generation, unit conversion foundation, SQLite initialization (lazy), the migration runner, schema migrations v1 and v2, repository contracts, all 11 SQLite repository adapters, and application transaction management (including `withConfiguredExclusiveTransactionAsync` and a synchronous nested-transaction guard) are implemented and tested. Previously reported iOS simulator and Android emulator native SQLite smoke tests passed (13/13 checks on each platform after the exclusive-transaction fix).
 
 ### 1.1 In scope
 
@@ -1043,9 +1043,9 @@ A partial success is not acceptable for operations that logically form one user 
 
 **Implemented (Step 7):** The application contract is `TransactionRunner` in `src/services/application/transaction/`. `run` executes one operation and supplies a `Repositories` collection of the existing domain interfaces. Those instances are bound to the transaction connection. The callback does not receive the non-transactional connection. Independent concurrent `run()` calls are allowed and serialized. Nested `run()` calls from inside a transaction callback are unsupported. There is no fallback to non-transactional execution.
 
-`ExpoSqliteTransactionRunner` initializes the shared Logger database, serializes application transactions, then calls `withExclusiveTransactionAsync`. It builds a fresh repository collection from the transaction-scoped executor Expo passes into the callback. Callback failures propagate so Expo can roll back. A failed transaction releases the queue so the next transaction can run, and the original error is preserved. Repository methods continue to translate storage failures to `PersistenceError`. Nested transactions are not detected with async context. A nested `run()` would wait for the outer transaction to finish and deadlock.
+`ExpoSqliteTransactionRunner` initializes the shared Logger database lazily, serializes application transactions, then calls `database.withExclusiveTransactionAsync` (backed by `withConfiguredExclusiveTransactionAsync` in `src/data/sqlite/database/exclusive-transaction.ts`). It builds a fresh repository collection from that transaction-scoped executor. Callback failures propagate so the transaction rolls back. A failed transaction releases the queue so the next transaction can run, and the original error is preserved. Repository methods continue to translate storage failures to `PersistenceError`. Synchronous nested `run()` calls inside an active callback throw immediately at runtime; async nesting after an `await` cannot be reliably distinguished from independent concurrent calls without async context propagation (not available in Hermes/React Native) and would deadlock on the queue.
 
-Expo SQLite SDK 58 `withExclusiveTransactionAsync` opens a new connection, issues `BEGIN` before the callback, then `COMMIT` or `ROLLBACK`, and closes that connection. Foreign-key enforcement cannot be turned on inside the callback because SQLite ignores `PRAGMA foreign_keys` after `BEGIN`. Whether the exclusive connection enforces foreign keys on iOS and Android still requires native validation.
+`withConfiguredExclusiveTransactionAsync` opens a dedicated connection via `openDatabaseAsync(LOGGER_DATABASE_NAME, { useNewConnection: true })`, calls `configureSqliteConnection` (`PRAGMA foreign_keys = ON` and `WAL` verification) **before** issuing `BEGIN IMMEDIATE;`, then executes `COMMIT;` or `ROLLBACK;` and closes the connection in `finally`. This avoids Expo's built-in `withExclusiveTransactionAsync` starting `BEGIN` before foreign keys can be enabled. Previously reported iOS simulator and Android emulator native smoke tests verified all 13 checks passing on each platform.
 
 The test-only Node implementation uses `NodeSqliteConnection`. It serializes exclusive transactions, issues `BEGIN IMMEDIATE` on the same database, gives the callback a distinct executor, and commits or rolls back for real. A failed callback leaves no committed rows and does not prevent the next queued transaction from running. Node tests do not mark iOS or Android transaction validation complete.
 
@@ -1253,7 +1253,7 @@ The existing iOS-first strategy does not permit architecture choices that force 
 
 | Dependency / Technology | Decision | Status |
 |---|---|---|
-| Expo SQLite | Local persistent database | Installed as `expo-sqlite` `~58.0.20`; initialization, migration runner and schema migration version 1 implemented; platform smoke tests pending |
+| Expo SQLite | Local persistent database | Installed as `expo-sqlite` `~58.0.20`; initialization (lazy), migration runner, migrations v1–v2, 11 adapters and configured exclusive transactions implemented; previously reported iOS/Android smoke tests passed (13/13 checks each) |
 | Expo-compatible UUID generation | Secure UUIDv4 generation | Approved approach; exact API/package verification pending |
 | Zustand | Lightweight UI state | Optional; adopt only if justified by actual UI needs |
 | React Hook Form | Form management | Deferred until UI milestone |

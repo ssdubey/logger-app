@@ -8,9 +8,11 @@ import { createSqliteRepositories } from '../repositories/create-sqlite-reposito
  * competing writers. Independent application transactions are therefore
  * serialized on the shared Logger database.
  *
- * Nested `run()` calls are unsupported. A nested call would wait for the
- * outer transaction to finish and deadlock. Nesting is not detected at
- * runtime.
+ * Nested `run()` calls are unsupported. Synchronous re-entry inside an active
+ * transaction callback is rejected at runtime; async nesting after an `await`
+ * cannot be reliably distinguished from independent concurrent calls without
+ * async context propagation (not available in Hermes/React Native) and would
+ * deadlock waiting on the transaction queue.
  */
 const enqueueExpoTransaction = createAsyncQueue();
 
@@ -22,7 +24,13 @@ const enqueueExpoTransaction = createAsyncQueue();
  * connection only.
  */
 export class ExpoSqliteTransactionRunner implements TransactionRunner {
+  private inOperationCallback = false;
+
   async run<T>(operation: (repositories: Repositories) => Promise<T>): Promise<T> {
+    if (this.inOperationCallback) {
+      throw new Error('Nested transactions are not supported.');
+    }
+
     return enqueueExpoTransaction(async () => {
       const { database } = await initializeLoggerDatabase();
       let result: T | undefined;
@@ -30,7 +38,16 @@ export class ExpoSqliteTransactionRunner implements TransactionRunner {
 
       await database.withExclusiveTransactionAsync(async (transaction) => {
         const repositories = createSqliteRepositories(transaction);
-        result = await operation(repositories);
+        let operationPromise: Promise<T>;
+
+        this.inOperationCallback = true;
+        try {
+          operationPromise = operation(repositories);
+        } finally {
+          this.inOperationCallback = false;
+        }
+
+        result = await operationPromise;
         completed = true;
       });
 
