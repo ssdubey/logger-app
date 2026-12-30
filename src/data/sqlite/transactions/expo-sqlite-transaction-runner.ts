@@ -1,11 +1,10 @@
 import type { Repositories, TransactionRunner } from '../../../services/application';
 import { createAsyncQueue } from '../database/async-queue';
-import { asSqliteConnection } from '../database/database-client';
 import { initializeLoggerDatabase } from '../database/initialize-database';
 import { createSqliteRepositories } from '../repositories/create-sqlite-repositories';
 
 /**
- * Expo exclusive transactions open a separate connection and do not queue
+ * Exclusive SQLite transactions open a separate connection and do not queue
  * competing writers. Independent application transactions are therefore
  * serialized on the shared Logger database.
  *
@@ -18,9 +17,9 @@ const enqueueExpoTransaction = createAsyncQueue();
 /**
  * Production transaction adapter for Expo SQLite.
  *
- * `withExclusiveTransactionAsync` opens a separate connection, issues
- * `BEGIN` before the callback, and commits or rolls back afterwards.
- * Repositories are built from that transaction connection only.
+ * Exclusive transactions open a separate connection, enable foreign keys,
+ * then `BEGIN IMMEDIATE`. Repositories are built from that transaction
+ * connection only.
  */
 export class ExpoSqliteTransactionRunner implements TransactionRunner {
   async run<T>(operation: (repositories: Repositories) => Promise<T>): Promise<T> {
@@ -30,7 +29,7 @@ export class ExpoSqliteTransactionRunner implements TransactionRunner {
       let completed = false;
 
       await database.withExclusiveTransactionAsync(async (transaction) => {
-        const repositories = createSqliteRepositories(asSqliteConnection(transaction));
+        const repositories = createSqliteRepositories(transaction);
         result = await operation(repositories);
         completed = true;
       });

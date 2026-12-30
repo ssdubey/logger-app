@@ -38,10 +38,34 @@ export class FakeSqliteDatabase implements SqliteDatabaseConnection {
   };
 
   private transactionDepth = 0;
+  private transactionSnapshot: FakeState | null = null;
   metadataInsertedInTransaction = false;
 
   async execAsync(source: string): Promise<void> {
     this.record(source);
+
+    const normalized = source.trim().toUpperCase();
+
+    if (normalized.startsWith('BEGIN')) {
+      this.transactionSnapshot = this.cloneState();
+      this.transactionDepth += 1;
+      return;
+    }
+
+    if (normalized.startsWith('COMMIT')) {
+      this.transactionSnapshot = null;
+      this.transactionDepth = Math.max(0, this.transactionDepth - 1);
+      return;
+    }
+
+    if (normalized.startsWith('ROLLBACK')) {
+      if (this.transactionSnapshot) {
+        this.state = this.transactionSnapshot;
+      }
+      this.transactionSnapshot = null;
+      this.transactionDepth = Math.max(0, this.transactionDepth - 1);
+      return;
+    }
 
     if (source.includes('PRAGMA foreign_keys = ON')) {
       if (!this.failForeignKeys) {

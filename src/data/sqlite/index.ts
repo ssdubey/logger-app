@@ -6,6 +6,7 @@ export {
 export { configureSqliteConnection } from './database/database-initialization';
 export { DatabaseInitializationError, MigrationError } from './database/errors';
 export { initializeLoggerDatabase } from './database/initialize-database';
+export { withConfiguredExclusiveTransactionAsync } from './database/exclusive-transaction';
 export { runMigrations, validateMigrations } from './database/migration-runner';
 export { migrations } from './migrations';
 export {

@@ -1,6 +1,6 @@
 import { openDatabaseAsync } from 'expo-sqlite';
 
-import { closeLoggerDatabase } from '../database/database-client';
+import { closeLoggerDatabase, LOGGER_DATABASE_NAME } from '../database/database-client';
 import { initializeLoggerDatabase } from '../database/initialize-database';
 import { FakeSqliteDatabase } from './fake-sqlite-database';
 
@@ -35,7 +35,10 @@ describe('initializeLoggerDatabase', () => {
 
     await initializeLoggerDatabase();
     await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 2 });
-    expect(openDatabaseAsyncMock).toHaveBeenCalledTimes(1);
+    expect(openDatabaseAsyncMock.mock.calls[0]).toEqual([LOGGER_DATABASE_NAME]);
+    expect(
+      openDatabaseAsyncMock.mock.calls.filter((call) => call[1]?.useNewConnection === true).length,
+    ).toBeGreaterThan(0);
     expect(
       database.statements.filter((sql) => sql.includes('CREATE TABLE categories')).length,
     ).toBe(1);
