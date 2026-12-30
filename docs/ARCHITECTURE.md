@@ -96,12 +96,15 @@ This keeps business logic independently testable and reusable across iOS and And
 
 Implemented with **Expo Router** (file-based routing):
 
-- Root stack: `src/app/_layout.tsx` (wraps `SafeAreaProvider`, `StatusBar` and `Stack`).
+- Root stack: `src/app/_layout.tsx` (wraps `SafeAreaProvider`, `AppDependenciesProvider`, `StatusBar` and `Stack`).
 - Primary four-tab navigation (`src/app/(tabs)/_layout.tsx`) per PRD §10.3 and §15.1:
   - `index.tsx` → **Daily Log** (default landing screen; no dashboard)
   - `reports.tsx` → **Reports**
-  - `activities.tsx` → **Activities**
+  - `activities.tsx` → **Activities** (recursive category/activity hierarchy, loading/error/empty states, refresh on focus)
   - `settings.tsx` → **Settings**
+- Supporting modal/form routes:
+  - `src/app/category-form.tsx` — create (root or nested) and rename categories
+  - `src/app/activity-form.tsx` — create (root or category-owned with initial tracking fields) and rename activities, plus manage tracking fields (create, edit, soft-delete, reorder)
 - Typed routes enabled (`experiments.typedRoutes: true` in `app.json`).
 
 The navigation shell is implemented. Functional feature screens belong to later milestones.

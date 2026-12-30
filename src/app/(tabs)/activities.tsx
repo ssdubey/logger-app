@@ -1,3 +1,5 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,13 +10,120 @@ import {
   View,
 } from 'react-native';
 
-import { useActivitiesOverview } from '@/hooks/useActivitiesOverview';
+import { useActivityHierarchy } from '@/hooks/useActivityHierarchy';
 import { strings } from '@/localization';
+import type { CategoryTreeNode } from '@/services/application';
 import { useAppTheme } from '@/theme';
 
 export default function ActivitiesScreen() {
+  const router = useRouter();
   const { colors, spacing } = useAppTheme();
-  const state = useActivitiesOverview();
+  const state = useActivityHierarchy();
+  const reloadRef = useRef(state.reload);
+  const hasMounted = useRef(false);
+
+  useEffect(() => {
+    reloadRef.current = state.reload;
+  }, [state.reload]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasMounted.current) {
+        hasMounted.current = true;
+        return;
+      }
+      reloadRef.current();
+    }, []),
+  );
+
+  const renderCategoryNode = (node: CategoryTreeNode, depth: number) => (
+    <View
+      key={node.category.id}
+      style={[
+        styles.categoryBlock,
+        {
+          marginLeft: depth > 0 ? spacing.md : 0,
+          borderLeftColor: colors.border,
+          borderLeftWidth: depth > 0 ? StyleSheet.hairlineWidth * 2 : 0,
+          paddingLeft: depth > 0 ? spacing.sm : 0,
+          gap: spacing.xs,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.cardRow,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            padding: spacing.md,
+          },
+        ]}
+      >
+        <Text style={[styles.categoryName, { color: colors.textPrimary }]}>
+          {node.category.name}
+        </Text>
+        <View style={[styles.inlineActions, { gap: spacing.sm }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${strings.activities.edit} ${node.category.name}`}
+            onPress={() =>
+              router.push({ pathname: '/category-form', params: { id: node.category.id } })
+            }
+          >
+            <Text style={[styles.linkText, { color: colors.tint }]}>{strings.activities.edit}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${strings.activities.addSubcategory} in ${node.category.name}`}
+            onPress={() =>
+              router.push({ pathname: '/category-form', params: { parentId: node.category.id } })
+            }
+          >
+            <Text style={[styles.linkText, { color: colors.tint }]}>
+              {`+ ${strings.activities.addSubcategory}`}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${strings.activities.addActivity} in ${node.category.name}`}
+            onPress={() =>
+              router.push({
+                pathname: '/activity-form',
+                params: { categoryId: node.category.id },
+              })
+            }
+          >
+            <Text style={[styles.linkText, { color: colors.tint }]}>
+              {`+ ${strings.activities.activitiesSection}`}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {node.activities.map((activity) => (
+        <Pressable
+          key={activity.id}
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/activity-form', params: { id: activity.id } })}
+          style={[
+            styles.activityRow,
+            {
+              marginLeft: spacing.md,
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              padding: spacing.md,
+            },
+          ]}
+        >
+          <Text style={[styles.activityName, { color: colors.textPrimary }]}>{activity.name}</Text>
+          <Text style={[styles.linkText, { color: colors.tint }]}>{strings.activities.edit}</Text>
+        </Pressable>
+      ))}
+
+      {node.subcategories.map((child) => renderCategoryNode(child, depth + 1))}
+    </View>
+  );
 
   if (state.status === 'loading') {
     return (
@@ -75,19 +184,54 @@ export default function ActivitiesScreen() {
     );
   }
 
-  const { rootCategories, rootActivities } = state.data;
-  const isEmpty = rootCategories.length === 0 && rootActivities.length === 0;
+  const { categories, rootActivities } = state.data;
+  const isEmpty = categories.length === 0 && rootActivities.length === 0;
 
   return (
     <ScrollView
       contentContainerStyle={[
-        isEmpty ? styles.centered : styles.listContainer,
+        styles.listContainer,
         { backgroundColor: colors.background, padding: spacing.lg, gap: spacing.lg },
       ]}
       refreshControl={
         <RefreshControl refreshing={false} onRefresh={state.reload} tintColor={colors.tint} />
       }
     >
+      <View style={[styles.toolbar, { gap: spacing.sm }]}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/category-form')}
+          style={[
+            styles.toolbarButton,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.tint,
+              paddingVertical: spacing.sm,
+              paddingHorizontal: spacing.md,
+            },
+          ]}
+        >
+          <Text style={{ color: colors.tint, fontSize: 14, fontWeight: '600' }}>
+            {`+ ${strings.activities.addCategory}`}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/activity-form')}
+          style={[
+            styles.toolbarButton,
+            {
+              backgroundColor: colors.tint,
+              borderColor: colors.tint,
+              paddingVertical: spacing.sm,
+              paddingHorizontal: spacing.md,
+            },
+          ]}
+        >
+          <Text style={styles.buttonText}>{`+ ${strings.activities.addActivity}`}</Text>
+        </Pressable>
+      </View>
+
       {isEmpty ? (
         <View
           style={[
@@ -109,7 +253,7 @@ export default function ActivitiesScreen() {
         </View>
       ) : (
         <>
-          {rootCategories.length > 0 ? (
+          {categories.length > 0 ? (
             <View style={{ gap: spacing.sm }}>
               <Text
                 accessibilityRole="header"
@@ -117,30 +261,7 @@ export default function ActivitiesScreen() {
               >
                 {strings.activities.categoriesSection}
               </Text>
-              <View
-                style={[
-                  styles.sectionCard,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                {rootCategories.map((category, index) => (
-                  <View
-                    key={category.id}
-                    style={[
-                      styles.row,
-                      {
-                        padding: spacing.md,
-                        borderTopColor: colors.border,
-                        borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.rowText, { color: colors.textPrimary }]}>
-                      {category.name}
-                    </Text>
-                  </View>
-                ))}
-              </View>
+              {categories.map((node) => renderCategoryNode(node, 0))}
             </View>
           ) : null}
 
@@ -150,32 +271,32 @@ export default function ActivitiesScreen() {
                 accessibilityRole="header"
                 style={[styles.sectionHeader, { color: colors.textSecondary }]}
               >
-                {strings.activities.activitiesSection}
+                {strings.activities.rootActivitiesSection}
               </Text>
-              <View
-                style={[
-                  styles.sectionCard,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                {rootActivities.map((activity, index) => (
-                  <View
-                    key={activity.id}
-                    style={[
-                      styles.row,
-                      {
-                        padding: spacing.md,
-                        borderTopColor: colors.border,
-                        borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.rowText, { color: colors.textPrimary }]}>
-                      {activity.name}
-                    </Text>
-                  </View>
-                ))}
-              </View>
+              {rootActivities.map((activity) => (
+                <Pressable
+                  key={activity.id}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({ pathname: '/activity-form', params: { id: activity.id } })
+                  }
+                  style={[
+                    styles.activityRow,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      padding: spacing.md,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.activityName, { color: colors.textPrimary }]}>
+                    {activity.name}
+                  </Text>
+                  <Text style={[styles.linkText, { color: colors.tint }]}>
+                    {strings.activities.edit}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
           ) : null}
         </>
@@ -192,17 +313,48 @@ const styles = StyleSheet.create({
   listContainer: {
     flexGrow: 1,
   },
+  toolbar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  toolbarButton: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 8,
+  },
   card: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 12,
   },
-  sectionCard: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
-    overflow: 'hidden',
+  categoryBlock: {
+    gap: 8,
   },
-  row: {
-    justifyContent: 'center',
+  cardRow: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    gap: 6,
+  },
+  categoryName: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  inlineActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+  },
+  activityName: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  linkText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   title: {
     fontSize: 20,
@@ -214,9 +366,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
-  rowText: {
-    fontSize: 16,
-  },
   bodyText: {
     fontSize: 15,
     lineHeight: 22,
@@ -227,7 +376,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
   },
 });

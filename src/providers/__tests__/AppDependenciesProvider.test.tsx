@@ -1,7 +1,3 @@
-jest.mock('expo-sqlite', () => ({
-  openDatabaseAsync: jest.fn(),
-}));
-
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Pressable, Text, View } from 'react-native';
 
@@ -10,6 +6,10 @@ import {
   useAppDependencies,
   type AppDependencies,
 } from '../AppDependenciesProvider';
+
+jest.mock('expo-sqlite', () => ({
+  openDatabaseAsync: jest.fn(),
+}));
 
 function Consumer() {
   const state = useAppDependencies();

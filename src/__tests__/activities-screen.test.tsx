@@ -1,7 +1,3 @@
-jest.mock('expo-sqlite', () => ({
-  openDatabaseAsync: jest.fn(),
-}));
-
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import ActivitiesScreen from '@/app/(tabs)/activities';
@@ -9,19 +5,31 @@ import type { Activity, Category } from '@/domain/entities';
 import { strings } from '@/localization';
 import { AppDependenciesProvider, type AppDependencies } from '@/providers';
 
+jest.mock('expo-sqlite', () => ({
+  openDatabaseAsync: jest.fn(),
+}));
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    useEffect(effect, [effect]);
+  },
+}));
+
 const TIMESTAMP = '2026-12-30T00:00:00.000Z';
 
 function createDependencies(options: {
-  categories?: readonly Category[];
-  activities?: readonly Activity[];
-  loadError?: Error;
+  categoriesByParent?: Record<string, readonly Category[]>;
+  activitiesByCategory?: Record<string, readonly Activity[]>;
 }): AppDependencies {
-  const listChildren = options.loadError
-    ? jest.fn().mockRejectedValue(options.loadError)
-    : jest.fn().mockResolvedValue(options.categories ?? []);
-  const listByCategory = options.loadError
-    ? jest.fn().mockRejectedValue(options.loadError)
-    : jest.fn().mockResolvedValue(options.activities ?? []);
+  const listChildren = jest.fn(async (parentId: string | null) => {
+    return options.categoriesByParent?.[parentId ?? 'root'] ?? [];
+  });
+  const listByCategory = jest.fn(async (categoryId: string | null) => {
+    return options.activitiesByCategory?.[categoryId ?? 'root'] ?? [];
+  });
 
   return {
     repositories: {
@@ -47,7 +55,11 @@ function createDependencies(options: {
 }
 
 describe('ActivitiesScreen', () => {
-  it('renders loading then empty state when no records exist', async () => {
+  beforeEach(() => {
+    mockPush.mockReset();
+  });
+
+  it('renders loading then empty state with create actions when no records exist', async () => {
     let resolveInit: (value: AppDependencies) => void = () => undefined;
     const initPromise = new Promise<AppDependencies>((resolve) => {
       resolveInit = resolve;
@@ -66,37 +78,69 @@ describe('ActivitiesScreen', () => {
 
     await waitFor(() => {
       expect(screen.getByText(strings.activities.emptyTitle)).toBeTruthy();
-      expect(screen.getByText(strings.activities.emptyDescription)).toBeTruthy();
+      expect(screen.getByText(`+ ${strings.activities.addCategory}`)).toBeTruthy();
+      expect(screen.getByText(`+ ${strings.activities.addActivity}`)).toBeTruthy();
     });
+
+    await fireEvent.press(screen.getByText(`+ ${strings.activities.addCategory}`));
+    expect(mockPush).toHaveBeenCalledWith('/category-form');
   });
 
-  it('renders root categories and root activities when loaded', async () => {
+  it('renders nested categories and activities and opens edit forms', async () => {
     const initialize = jest.fn().mockResolvedValue(
       createDependencies({
-        categories: [
-          {
-            id: 'cat-1',
-            parentId: null,
-            name: 'Fitness',
-            sortOrder: 0,
-            archivedAt: null,
-            deletedAt: null,
-            createdAt: TIMESTAMP,
-            updatedAt: TIMESTAMP,
-          },
-        ],
-        activities: [
-          {
-            id: 'act-1',
-            categoryId: null,
-            name: 'Water Intake',
-            sortOrder: 0,
-            archivedAt: null,
-            deletedAt: null,
-            createdAt: TIMESTAMP,
-            updatedAt: TIMESTAMP,
-          },
-        ],
+        categoriesByParent: {
+          root: [
+            {
+              id: 'cat-1',
+              parentId: null,
+              name: 'Health',
+              sortOrder: 0,
+              archivedAt: null,
+              deletedAt: null,
+              createdAt: TIMESTAMP,
+              updatedAt: TIMESTAMP,
+            },
+          ],
+          'cat-1': [
+            {
+              id: 'cat-2',
+              parentId: 'cat-1',
+              name: 'Cardio',
+              sortOrder: 0,
+              archivedAt: null,
+              deletedAt: null,
+              createdAt: TIMESTAMP,
+              updatedAt: TIMESTAMP,
+            },
+          ],
+        },
+        activitiesByCategory: {
+          'cat-2': [
+            {
+              id: 'act-1',
+              categoryId: 'cat-2',
+              name: 'Running',
+              sortOrder: 0,
+              archivedAt: null,
+              deletedAt: null,
+              createdAt: TIMESTAMP,
+              updatedAt: TIMESTAMP,
+            },
+          ],
+          root: [
+            {
+              id: 'act-2',
+              categoryId: null,
+              name: 'Water Intake',
+              sortOrder: 0,
+              archivedAt: null,
+              deletedAt: null,
+              createdAt: TIMESTAMP,
+              updatedAt: TIMESTAMP,
+            },
+          ],
+        },
       }),
     );
 
@@ -107,11 +151,14 @@ describe('ActivitiesScreen', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(strings.activities.categoriesSection)).toBeTruthy();
-      expect(screen.getByText('Fitness')).toBeTruthy();
-      expect(screen.getByText(strings.activities.activitiesSection)).toBeTruthy();
+      expect(screen.getByText('Health')).toBeTruthy();
+      expect(screen.getByText('Cardio')).toBeTruthy();
+      expect(screen.getByText('Running')).toBeTruthy();
       expect(screen.getByText('Water Intake')).toBeTruthy();
     });
+
+    await fireEvent.press(screen.getByText('Running'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/activity-form', params: { id: 'act-1' } });
   });
 
   it('renders error state on database init failure and retries cleanly', async () => {

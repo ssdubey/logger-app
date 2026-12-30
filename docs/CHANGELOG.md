@@ -2,9 +2,21 @@
 
 All notable changes to Logger are documented in this file.
 
-## [Unreleased] — Milestone 3 (Step 3.1 Application Integration Foundation)
+## [Unreleased] — Milestone 3 (Steps 3.1 & 3.2)
 
-### Added
+### Added (Step 3.2 — Category, Activity and Tracking-Field CRUD)
+
+- Added domain validation helpers (`src/domain/validation/organization.ts`): `normalizeRequiredName`, `assertSortOrder`, and `normalizeTrackingFieldUnit`.
+- Added application use cases (`src/services/application/use-cases/`):
+  - `loadActivityHierarchy` (recursive unlimited-depth loader)
+  - `createCategory`, `renameCategory`
+  - `createActivity` (atomic with initial tracking fields), `renameActivity`, `loadActivityDetail`
+  - `createTrackingField`, `updateTrackingField`, `deleteTrackingField` (soft delete preserving snapshots), `reorderTrackingFields`
+- Added `useActivityHierarchy` hook (`src/hooks/useActivityHierarchy.ts`), `TrackingFieldEditorModal` (`src/components/activities/TrackingFieldEditorModal.tsx`), `src/app/category-form.tsx`, and `src/app/activity-form.tsx`.
+- Updated `src/app/(tabs)/activities.tsx` to render the recursive category/activity hierarchy, inline quick actions, and focus-triggered refresh.
+- Added domain validation, Node SQLite transactional CRUD, and Activities screen tests.
+
+### Added (Step 3.1 — Application Integration Foundation)
 
 - Added `AppDependenciesProvider` and `useAppDependencies` (`src/providers/`) to initialize `logger.db` on startup and provide `repositories`, `transactions`, `idGenerator`, and `schemaVersion` via React Context with safe error/retry handling.
 - Wired `AppDependenciesProvider` into `src/app/_layout.tsx`.

@@ -1,9 +1,9 @@
 # Logger — Implementation Status Tracker
 
 > **Last updated:** 2026-12-30  
-> **Current milestone:** Milestone 2 — Architecture and Data Foundation (complete)  
+> **Current milestone:** Milestone 3 — Category and Activity Management (in progress)  
 > **Milestone 1:** Complete and verified  
-> **Milestone 2 architecture:** Approved and implemented
+> **Milestone 2:** Complete and verified (architecture approved, implemented, and tested)
 
 Statuses: `Not started` | `In progress` | `Implemented` | `Tested` | `Deferred` | `Blocked`
 
@@ -92,15 +92,15 @@ No Milestone 3 UI work should be mixed into this milestone.
 
 ## Upcoming Milestones
 
-| Milestone                                         | Scope                                                                                                                                                                                        | Status      |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Milestone 3 — Category and activity management    | Step 3.1 complete (`AppDependenciesProvider`, `loadActivitiesOverview`, `useActivitiesOverview`, Activities tab foundation). Step 3.2+ CRUD, hierarchy and flat views pending.               | In progress |
-| Milestone 4 — Daily logging                       | Recurring schedules, daily snapshots, date navigation, Boolean/Numeric/Text/Time fields, shortcuts, multi-session inline editing, auto-save, daily list duplication                          | Not started |
-| Milestone 5 — Targets and calculations            | Effective-dated targets, daily overrides, manual status overrides, unit conversions, aggregation and completion rules                                                                        | Not started |
-| Milestone 6 — Search, reports and data management | Search, filters, global report layout, charts, Summary/Detailed PDF, CSV/Excel/JSON export and strict ID import, Recently Deleted (30 days), Undo (10 ops), bulk operations, Delete All      | Not started |
-| Milestone 7 — Backup and restore                  | Platform-independent backup service, timestamped non-overwriting JSON backups, iOS and Android destination adapters, validated full restore                                                  | Not started |
-| Milestone 8 — UI refinement and release readiness | Visual polish, persisted Light/Dark/System themes, accessibility/dynamic text audit, onboarding walkthrough, storage management, opt-in diagnostics evaluation, production build preparation | Not started |
-| Milestone 9 — Android validation and completion   | Android development build, SAF adapter, database/UI validation, background scheduling feasibility, regression tests                                                                          | Not started |
+| Milestone                                         | Scope                                                                                                                                                                                                                                                                                                                                    | Status      |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Milestone 3 — Category and activity management    | Step 3.1 tested (`AppDependenciesProvider`, `loadActivitiesOverview`, `useActivitiesOverview`, Activities tab foundation). Step 3.2 tested (category/activity create & rename, tracking-field create/edit/soft-delete/reorder, recursive hierarchy view, forms). Moving, hierarchy ordering, duplication, archive/delete remain pending. | In progress |
+| Milestone 4 — Daily logging                       | Recurring schedules, daily snapshots, date navigation, Boolean/Numeric/Text/Time fields, shortcuts, multi-session inline editing, auto-save, daily list duplication                                                                                                                                                                      | Not started |
+| Milestone 5 — Targets and calculations            | Effective-dated targets, daily overrides, manual status overrides, unit conversions, aggregation and completion rules                                                                                                                                                                                                                    | Not started |
+| Milestone 6 — Search, reports and data management | Search, filters, global report layout, charts, Summary/Detailed PDF, CSV/Excel/JSON export and strict ID import, Recently Deleted (30 days), Undo (10 ops), bulk operations, Delete All                                                                                                                                                  | Not started |
+| Milestone 7 — Backup and restore                  | Platform-independent backup service, timestamped non-overwriting JSON backups, iOS and Android destination adapters, validated full restore                                                                                                                                                                                              | Not started |
+| Milestone 8 — UI refinement and release readiness | Visual polish, persisted Light/Dark/System themes, accessibility/dynamic text audit, onboarding walkthrough, storage management, opt-in diagnostics evaluation, production build preparation                                                                                                                                             | Not started |
+| Milestone 9 — Android validation and completion   | Android development build, SAF adapter, database/UI validation, background scheduling feasibility, regression tests                                                                                                                                                                                                                      | Not started |
 
 ---
 

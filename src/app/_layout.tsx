@@ -21,6 +21,22 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="category-form"
+            options={{
+              headerShown: true,
+              headerStyle: { backgroundColor: colors.surface },
+              headerTintColor: colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="activity-form"
+            options={{
+              headerShown: true,
+              headerStyle: { backgroundColor: colors.surface },
+              headerTintColor: colors.textPrimary,
+            }}
+          />
         </Stack>
       </AppDependenciesProvider>
     </SafeAreaProvider>
