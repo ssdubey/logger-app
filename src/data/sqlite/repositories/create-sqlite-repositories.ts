@@ -1,0 +1,46 @@
+import type { Repositories } from '../../../services/application';
+
+import type { SqliteExecutor } from '../database/sqlite-executor';
+import { SqliteActivityRepository } from './sqlite-activity-repository';
+import { SqliteCategoryRepository } from './sqlite-category-repository';
+import { SqliteDailyLogRepository } from './sqlite-daily-log-repository';
+import { SqliteReportConfigurationRepository } from './sqlite-report-configuration-repository';
+import { SqliteScheduleRepository } from './sqlite-schedule-repository';
+import { SqliteSessionRepository } from './sqlite-session-repository';
+import { SqliteSettingsRepository } from './sqlite-settings-repository';
+import { SqliteShortcutRepository } from './sqlite-shortcut-repository';
+import { SqliteTargetRepository } from './sqlite-target-repository';
+import { SqliteTrackingFieldRepository } from './sqlite-tracking-field-repository';
+import { SqliteUndoRepository } from './sqlite-undo-repository';
+
+export type SqliteRepositories = Repositories;
+
+/** @deprecated Use `SqliteRepositories`. Kept so existing Step 6B callers still type-check. */
+export type SqliteOrganizationRepositories = Repositories;
+
+/**
+ * Builds the implemented SQLite repositories on an already opened executor.
+ *
+ * Production callers should pass the shared Logger database after
+ * `initializeLoggerDatabase`, or the exclusive-transaction connection
+ * supplied to an application transaction. This factory does not open a
+ * second connection.
+ */
+export function createSqliteRepositories(database: SqliteExecutor): SqliteRepositories {
+  return {
+    categories: new SqliteCategoryRepository(database),
+    activities: new SqliteActivityRepository(database),
+    trackingFields: new SqliteTrackingFieldRepository(database),
+    schedules: new SqliteScheduleRepository(database),
+    dailyLogs: new SqliteDailyLogRepository(database),
+    sessions: new SqliteSessionRepository(database),
+    targets: new SqliteTargetRepository(database),
+    shortcuts: new SqliteShortcutRepository(database),
+    reportConfiguration: new SqliteReportConfigurationRepository(database),
+    undo: new SqliteUndoRepository(database),
+    settings: new SqliteSettingsRepository(database),
+  };
+}
+
+/** @deprecated Use `createSqliteRepositories`. */
+export const createSqliteOrganizationRepositories = createSqliteRepositories;

@@ -28,4 +28,5 @@ export {
 export type { Migration } from './migrations';
 export type { InitializedDatabase } from './database/initialize-database';
 export type { MigrationRunResult } from './database/migration-runner';
+export { ExpoSqliteTransactionRunner } from './transactions/expo-sqlite-transaction-runner';
 export type { SqliteOrganizationRepositories, SqliteRepositories } from './repositories';

@@ -1,5 +1,12 @@
 # Services Layer
 
-This directory will contain platform-independent application services such as backup generation
-and validation, import/export transformations, report calculations, and undo coordination
-(Milestones 3–7).
+This directory contains platform-independent application services.
+
+Current contents:
+
+- `application/transaction/` — `TransactionRunner` and the `Repositories` collection supplied to a transaction callback.
+- `application/use-cases/create-category-with-activity.ts` — a small example that saves a category and an activity in one transaction.
+
+Application use cases own transaction boundaries. They depend on repository interfaces and `TransactionRunner`. They must not import Expo, SQLite adapters or concrete repository classes.
+
+Backup generation, import/export transformations, report calculations and undo coordination remain later-milestone work.

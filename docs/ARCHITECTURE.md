@@ -118,7 +118,7 @@ The navigation shell is implemented. Functional feature screens belong to later 
 
 ## 5. Domain, Data and Persistence Architecture
 
-**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, the application schema through migration version 2, and repository contracts are implemented. All 11 SQLite repository adapters are implemented and integration-tested with Node `node:sqlite`. Transaction management and native Expo SQLite platform validation remain pending.
+**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, the application schema through migration version 2, and repository contracts are implemented. All 11 SQLite repository adapters are implemented and integration-tested with Node `node:sqlite`. Application transaction management is implemented. Native Expo SQLite platform validation remains pending.
 
 The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -208,7 +208,15 @@ Application use cases own transaction boundaries for operations spanning multipl
 
 **Implemented contracts (Step 6A):** interfaces live in `src/domain/ports/repositories/`.
 
-**Implemented adapters (Steps 6B–6D):** all 11 repository adapters live in `src/data/sqlite/repositories/`, with row mappers in `src/data/sqlite/mappers/`. They use the shared Logger database connection and parameterized SQL. `save` upserts the complete domain entity. Daily-entry and session lookups keep the documented soft-deletion, disabled-entry and purge scopes. Permanent deletion of a daily entry or session removes child rows in multiple statements; those statements are not atomic until Step 7. Adapter behaviour has been integration-tested with Node `node:sqlite`. Native Expo SQLite validation is still pending.
+**Implemented adapters (Steps 6B–6D):** all 11 repository adapters live in `src/data/sqlite/repositories/`, with row mappers in `src/data/sqlite/mappers/`. They use the shared Logger database connection and parameterized SQL. `save` upserts the complete domain entity. Daily-entry and session lookups keep the documented soft-deletion, disabled-entry and purge scopes. Permanent deletion of a daily entry or session removes child rows in multiple statements on the injected executor. Those statements become atomic when the caller runs them inside an application transaction. Adapter behaviour has been integration-tested with Node `node:sqlite`. Native Expo SQLite validation is still pending.
+
+**Implemented transactions (Step 7):** `TransactionRunner` in `src/services/application/transaction/` is the application contract. `run` gives the callback a `Repositories` collection bound to that transaction. Application code cannot obtain the non-transactional connection from that callback. `ExpoSqliteTransactionRunner` calls `withExclusiveTransactionAsync`, builds a fresh repository collection from the transaction connection Expo supplies, and lets callback failures propagate so Expo can roll back. Nested transactions are refused. The shared `logger.db` connection and initialization path are unchanged.
+
+Expo SQLite SDK 58 opens a separate connection for the exclusive transaction and issues `BEGIN` before the callback. SQLite ignores `PRAGMA foreign_keys` inside a transaction, so foreign-key enforcement for exclusive transactions depends on the new connection inheriting or already having foreign keys enabled. That behaviour still requires iOS and Android validation.
+
+Node integration tests use a test-only `NodeSqliteConnection`. It issues `BEGIN IMMEDIATE`, runs the callback on a distinct executor over the same database, then `COMMIT` or `ROLLBACK`. Writes through the outer executor are refused while the transaction is open. These tests prove rollback and commit on Node SQLite. They do not prove Expo SQLite transaction behaviour on device.
+
+`createCategoryWithActivity` is the application-boundary example. It saves a category and an activity in one transaction using only repository contracts and `TransactionRunner`.
 
 | Repository                      | Tables                                                  |
 | ------------------------------- | ------------------------------------------------------- |
@@ -346,6 +354,6 @@ The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.m
 
 Milestone 1 — Project Foundation is complete and verified.
 
-Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, the application schema through migration version 2, repository contracts, and all 11 SQLite repository adapters are implemented. Adapter integration tests use Node `node:sqlite`. Transaction management and native SQLite platform validation remain pending.
+Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented. Adapter and transaction integration tests use Node `node:sqlite`. Native SQLite platform validation remains pending.
 
 Do not infer implementation completion from this architecture document.

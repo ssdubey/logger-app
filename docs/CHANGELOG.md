@@ -21,6 +21,8 @@ All notable changes to Logger are documented in this file.
 - Added SQLite adapters and row mappers for daily logs, field snapshots, sessions and session values.
 - Added SQLite adapters and row mappers for schedules, targets, settings, shortcuts, report configuration and undo records.
 - Evaluated Node 26 `node:sqlite` for repository integration tests. Expo SQLite remains the production database.
+- Added an application `TransactionRunner` contract, an Expo SQLite transaction adapter, and a test-only Node SQLite transaction runner.
+- Added `createCategoryWithActivity` as an application-boundary example that saves a category and an activity in one transaction.
 
 ### Verified
 

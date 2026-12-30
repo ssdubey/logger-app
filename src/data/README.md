@@ -8,8 +8,9 @@ Current contents:
 - `sqlite/migrations/001_initial_schema.ts` — migration version 1, creating the approved application tables.
 - `sqlite/migrations/002_report_configuration_singleton.ts` — migration version 2, enforcing a single global report configuration.
 - `sqlite/mappers/` and `sqlite/repositories/` — SQLite adapters for all 11 domain repository contracts.
+- `sqlite/transactions/expo-sqlite-transaction-runner.ts` — production `TransactionRunner` using `withExclusiveTransactionAsync`.
 
-`schema_migrations` is migration infrastructure only. Permanent parent deletion currently issues multiple statements and is not wrapped in a repository transaction. Adapter integration tests use Node `node:sqlite`. Native Expo SQLite validation remains pending.
+`schema_migrations` is migration infrastructure only. Application use cases own transaction boundaries. The transaction callback receives repositories bound to the exclusive-transaction connection. Permanent parent deletion issues multiple statements on that executor and does not start a nested transaction. Adapter and transaction integration tests use Node `node:sqlite`. Native Expo SQLite validation remains pending.
 
 Boundary rule:
 

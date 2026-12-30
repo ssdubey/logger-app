@@ -98,8 +98,8 @@ ON CONFLICT(id) DO UPDATE SET
  *
  * Lookups by id or activity/date include soft-deleted entries.
  * `listEntriesByDate` returns entries whose `deleted_at` is null, including
- * disabled entries. Permanent deletion issues multiple statements and is
- * not atomic until Step 7 transaction management.
+ * disabled entries. Permanent deletion issues multiple statements. Call it
+ * inside an application transaction when the whole delete must be atomic.
  */
 export class SqliteDailyLogRepository implements DailyLogRepository {
   constructor(private readonly database: SqliteExecutor) {}

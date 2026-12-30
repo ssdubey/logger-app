@@ -92,7 +92,8 @@ ON CONFLICT(id) DO UPDATE SET
  * `findSessionById` includes soft-deleted sessions.
  * `listSessionsByDailyEntry` returns sessions whose `deleted_at` is null,
  * ordered by `sort_order`, then `id`. Permanent deletion issues multiple
- * statements and is not atomic until Step 7 transaction management.
+ * statements. Call it inside an application transaction when the whole
+ * delete must be atomic.
  */
 export class SqliteSessionRepository implements SessionRepository {
   constructor(private readonly database: SqliteExecutor) {}

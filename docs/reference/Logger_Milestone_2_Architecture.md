@@ -14,7 +14,7 @@ Milestone 2 establishes the domain and persistence foundation for Logger.
 
 The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
 
-The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, the application schema through migration version 2, repository contracts, and all 11 SQLite repository adapters are implemented. Transaction management and platform smoke tests remain pending.
+The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented. Platform smoke tests remain pending.
 
 ### 1.1 In scope
 
@@ -997,7 +997,7 @@ src/data/sqlite/
   mappers/
 ```
 
-All 11 SQLite repository adapters are implemented. They persist the complete domain entity, translate storage failures to `PersistenceError`, and keep the documented list scopes. Daily-log and session adapters also persist field snapshots and session values. Permanent deletion of a parent record deletes its children in multiple statements; that sequence is not atomic until Step 7. Adapter integration tests use Node `node:sqlite`. Native Expo SQLite validation remains pending.
+All 11 SQLite repository adapters are implemented. They persist the complete domain entity, translate storage failures to `PersistenceError`, and keep the documented list scopes. Daily-log and session adapters also persist field snapshots and session values. Permanent deletion of a parent record deletes its children in multiple statements on the injected executor. Those statements become atomic when the caller runs them inside an application transaction. Adapter integration tests use Node `node:sqlite`. Native Expo SQLite validation remains pending.
 
 Responsibilities:
 
@@ -1040,6 +1040,18 @@ One transaction should update deletion metadata and preserve all dependent data 
 One transaction should validate effective-date overlap, persist the target change and record its undo payload.
 
 A partial success is not acceptable for operations that logically form one user action.
+
+**Implemented (Step 7):** The application contract is `TransactionRunner` in `src/services/application/transaction/`. `run` executes one operation and supplies a `Repositories` collection of the existing domain interfaces. Those instances are bound to the transaction connection. The callback does not receive the non-transactional connection. Nested transactions are refused. There is no fallback to non-transactional execution.
+
+`ExpoSqliteTransactionRunner` initializes the shared Logger database, then calls `withExclusiveTransactionAsync`. It builds a fresh repository collection from the transaction-scoped executor Expo passes into the callback. Callback failures propagate so Expo can roll back. Repository methods continue to translate storage failures to `PersistenceError`.
+
+Expo SQLite SDK 58 `withExclusiveTransactionAsync` opens a new connection, issues `BEGIN` before the callback, then `COMMIT` or `ROLLBACK`, and closes that connection. Foreign-key enforcement cannot be turned on inside the callback because SQLite ignores `PRAGMA foreign_keys` after `BEGIN`. Whether the exclusive connection enforces foreign keys on iOS and Android still requires native validation.
+
+The test-only Node implementation uses `NodeSqliteConnection`. It issues `BEGIN IMMEDIATE` on the same database, gives the callback a distinct executor, and commits or rolls back for real. A failed callback leaves no committed rows. Node tests do not mark iOS or Android transaction validation complete.
+
+`createCategoryWithActivity` demonstrates the application boundary: the use case owns the transaction and saves a category and an activity through repository interfaces only.
+
+Repository methods do not start their own transactions. Multi-statement permanent deletion of a daily entry or session joins the surrounding application transaction when the repository was constructed with the transaction executor. `deleteFieldSnapshotsForEntry` still fails with `PersistenceError` if session values still reference those snapshots.
 
 ---
 
@@ -1185,7 +1197,7 @@ The current development environment uses Node 26.
 
 **Approved:** Evaluate Node's built-in `node:sqlite` for repository integration tests.
 
-**Evaluation result (2026-12-30):** Node 26.9.0 `node:sqlite` is suitable for repository integration tests. A test-only `SqliteExecutor` runs the same adapter SQL used in production. Parameterized queries, foreign keys, CHECK constraints and file-backed WAL worked. In-memory databases remain on the `memory` journal and cannot enable WAL. Exclusive Expo transactions are still unproven on device. This evaluation did not add a production persistence implementation.
+**Evaluation result (2026-12-30):** Node 26.9.0 `node:sqlite` is suitable for repository integration tests. A test-only `SqliteExecutor` runs the same adapter SQL used in production. Parameterized queries, foreign keys, CHECK constraints and file-backed WAL worked. In-memory databases remain on the `memory` journal and cannot enable WAL. Transaction tests use a test-only connection wrapper that issues real `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK`. Exclusive Expo transactions are still unproven on device. This evaluation did not add a production persistence implementation.
 
 Do not add a second SQLite package merely for testing unless the built-in driver proves unsuitable.
 
