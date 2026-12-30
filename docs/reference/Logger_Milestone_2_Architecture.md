@@ -14,7 +14,7 @@ Milestone 2 establishes the domain and persistence foundation for Logger.
 
 The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
 
-The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented. Platform smoke tests remain pending.
+The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented. Domain and Node SQLite integration coverage has been audited and extended. Platform smoke tests remain pending.
 
 ### 1.1 In scope
 
@@ -1190,6 +1190,8 @@ Cover:
 - Migration failure and recovery.
 - Soft deletion and permanent purge.
 - Repository mapping and round-trip persistence.
+
+**Step 8 verification:** Existing domain and repository tests already covered most of these items. Node `node:sqlite` tests now also apply and reopen the registered migrations, roll back a failed migration, and exercise uniqueness, self-parent, cross-entry snapshot and stored numeric-range constraints. Fake-query migration tests remain useful for runner control flow; they do not replace Node SQLite verification. Native Expo SQLite smoke tests remain pending. Category-cycle prevention, target-overlap rejection, schedule precedence and daily-entry generation are later use-case work and are not claimed as tested here.
 
 ### 14.3 Test database driver
 

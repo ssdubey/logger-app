@@ -217,6 +217,32 @@ describe('SqliteTargetRepository', () => {
     ).rejects.toBeInstanceOf(PersistenceError);
   });
 
+  it('rejects a numeric target outside the stored milli range', async () => {
+    await expect(
+      harness.database.runAsync(
+        `INSERT INTO targets (
+          id, tracking_field_id, effective_from, effective_to, target_type,
+          bool_target, numeric_milli, unit_kind, unit_code, time_seconds,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          'target-range',
+          'field-1',
+          '2026-12-01',
+          null,
+          'numeric',
+          null,
+          9_000_000_000_000_001,
+          'none',
+          null,
+          null,
+          CREATED_AT,
+          UPDATED_AT,
+        ],
+      ),
+    ).rejects.toThrow(/CHECK constraint failed/);
+  });
+
   it('translates missing records, foreign keys and CHECK constraints', async () => {
     await expect(
       harness.targets.saveTarget(

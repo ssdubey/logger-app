@@ -329,6 +329,107 @@ describe('SqliteSessionRepository', () => {
     ).rejects.toBeInstanceOf(PersistenceError);
   });
 
+  it('rejects a second value for the same session and field snapshot', async () => {
+    await harness.sessions.saveSession(session({ id: 'session-1' }));
+    await harness.sessions.saveValue(
+      value({
+        id: 'value-1',
+        fieldSnapshotId: 'snapshot-boolean',
+        value: { type: 'boolean', value: true },
+      }),
+    );
+
+    await expect(
+      harness.sessions.saveValue(
+        value({
+          id: 'value-2',
+          fieldSnapshotId: 'snapshot-boolean',
+          value: { type: 'boolean', value: false },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(PersistenceError);
+  });
+
+  it('rejects a session value that references a snapshot from another daily entry', async () => {
+    await harness.activities.save({
+      id: 'activity-2',
+      categoryId: null,
+      name: 'Walk',
+      sortOrder: 1,
+      archivedAt: null,
+      deletedAt: null,
+      createdAt: CREATED_AT,
+      updatedAt: UPDATED_AT,
+    });
+    await harness.trackingFields.save({
+      id: 'field-other',
+      activityId: 'activity-2',
+      name: 'Done',
+      fieldType: TrackingFieldType.BOOLEAN,
+      unit: { kind: 'none' },
+      sortOrder: 0,
+      archivedAt: null,
+      deletedAt: null,
+      createdAt: CREATED_AT,
+      updatedAt: UPDATED_AT,
+    });
+    await harness.dailyLogs.saveEntry({
+      ...entry(),
+      id: 'entry-2',
+      activityId: 'activity-2',
+      activityNameSnapshot: 'Walk',
+    });
+    await harness.dailyLogs.saveFieldSnapshot({
+      id: 'snapshot-other',
+      dailyEntryId: 'entry-2',
+      trackingFieldId: 'field-other',
+      fieldNameSnapshot: 'Done',
+      fieldType: TrackingFieldType.BOOLEAN,
+      unit: { kind: 'none' },
+      sortOrder: 0,
+    });
+    await harness.sessions.saveSession(session({ id: 'session-1' }));
+
+    await expect(
+      harness.sessions.saveValue(
+        value({
+          id: 'value-cross-entry',
+          fieldSnapshotId: 'snapshot-other',
+          value: { type: 'boolean', value: true },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(PersistenceError);
+  });
+
+  it('rejects a numeric session value outside the stored milli range', async () => {
+    await harness.sessions.saveSession(session({ id: 'session-1' }));
+
+    await expect(
+      harness.database.runAsync(
+        `INSERT INTO session_values (
+          id, session_id, daily_entry_id, field_snapshot_id, value_type,
+          bool_value, numeric_milli, text_value, time_seconds, unit_kind, unit_code,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          'value-range',
+          'session-1',
+          'entry-1',
+          'snapshot-numeric',
+          'numeric',
+          null,
+          9_000_000_000_000_001,
+          null,
+          null,
+          'none',
+          null,
+          CREATED_AT,
+          UPDATED_AT,
+        ],
+      ),
+    ).rejects.toThrow(/CHECK constraint failed/);
+  });
+
   it('translates a session-value type mismatch into PersistenceError', async () => {
     await harness.sessions.saveSession(session({ id: 'session-1' }));
 

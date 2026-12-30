@@ -27,6 +27,7 @@ All notable changes to Logger are documented in this file.
 ### Changed
 
 - Serialized independent concurrent application transactions instead of rejecting a second `run()` call as nested.
+- Added missing domain validation edge cases and Node SQLite tests for uniqueness, cross-entry snapshot references, stored numeric range, migration rollback and database reopening.
 
 ### Verified
 

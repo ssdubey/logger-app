@@ -30,6 +30,10 @@ export class NodeSqliteConnection {
     return new NodeSqliteConnection(new DatabaseSync(':memory:'));
   }
 
+  static openFile(path: string): NodeSqliteConnection {
+    return new NodeSqliteConnection(new DatabaseSync(path));
+  }
+
   async execAsync(source: string): Promise<void> {
     this.assertOuterAvailable(source);
     this.outerStatements.push(source);
@@ -83,6 +87,10 @@ export class NodeSqliteConnection {
         this.active = false;
       }
     });
+  }
+
+  async closeAsync(): Promise<void> {
+    this.close();
   }
 
   close(): void {

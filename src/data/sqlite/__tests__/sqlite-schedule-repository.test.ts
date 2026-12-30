@@ -141,6 +141,15 @@ describe('SqliteScheduleRepository', () => {
     await expect(harness.schedules.listExceptions('schedule-1')).resolves.toEqual([]);
   });
 
+  it('rejects a second exception for the same schedule and date', async () => {
+    await harness.schedules.saveSchedule(schedule({ id: 'schedule-1' }));
+    await harness.schedules.saveException(exception({ id: 'exception-1' }));
+
+    await expect(
+      harness.schedules.saveException(exception({ id: 'exception-2', isScheduled: true })),
+    ).rejects.toBeInstanceOf(PersistenceError);
+  });
+
   it('translates a missing activity foreign key into PersistenceError', async () => {
     await expect(
       harness.schedules.saveSchedule(schedule({ id: 'schedule-orphan', activityId: 'missing' })),

@@ -128,6 +128,14 @@ describe('SqliteCategoryRepository', () => {
     await expect(harness.categories.listDeleted()).resolves.toEqual([archivedAndDeleted, deleted]);
   });
 
+  it('rejects a category that is its own parent', async () => {
+    await expect(
+      harness.categories.save(
+        category({ id: 'category-self', parentId: 'category-self', name: 'Self' }),
+      ),
+    ).rejects.toBeInstanceOf(PersistenceError);
+  });
+
   it('translates a missing parent foreign key into PersistenceError', async () => {
     await expect(
       harness.categories.save(

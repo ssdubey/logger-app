@@ -248,6 +248,23 @@ describe('SqliteDailyLogRepository', () => {
     await expect(harness.sessions.listValuesBySession('session-1')).resolves.toEqual([]);
   });
 
+  it('rejects a second entry for the same activity and date', async () => {
+    await harness.dailyLogs.saveEntry(entry({ id: 'entry-1' }));
+
+    await expect(
+      harness.dailyLogs.saveEntry(entry({ id: 'entry-duplicate', activityNameSnapshot: 'Run' })),
+    ).rejects.toBeInstanceOf(PersistenceError);
+  });
+
+  it('rejects a second snapshot for the same entry and tracking field', async () => {
+    await harness.dailyLogs.saveEntry(entry({ id: 'entry-1' }));
+    await harness.dailyLogs.saveFieldSnapshot(snapshot({ id: 'snapshot-1' }));
+
+    await expect(
+      harness.dailyLogs.saveFieldSnapshot(snapshot({ id: 'snapshot-2' })),
+    ).rejects.toBeInstanceOf(PersistenceError);
+  });
+
   it('translates a missing activity foreign key into PersistenceError', async () => {
     await expect(
       harness.dailyLogs.saveEntry(entry({ id: 'entry-orphan', activityId: 'missing-activity' })),

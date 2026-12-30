@@ -44,9 +44,12 @@ describe('assertDurationSeconds', () => {
     expect(() => assertDurationSeconds(value)).not.toThrow();
   });
 
-  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])('rejects duration %s', (value) => {
-    expect(() => assertDurationSeconds(value)).toThrow(DomainValidationError);
-  });
+  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1])(
+    'rejects duration %s',
+    (value) => {
+      expect(() => assertDurationSeconds(value)).toThrow(DomainValidationError);
+    },
+  );
 });
 
 describe('assertUnitReference', () => {
@@ -87,11 +90,11 @@ describe('assertDateRange', () => {
 });
 
 describe('assertSessionFieldValue', () => {
-  it('accepts a boolean value for a boolean field', () => {
+  it.each([true, false])('accepts a boolean value of %s for a boolean field', (value) => {
     expect(() =>
       assertSessionFieldValue('boolean', {
         type: 'boolean',
-        value: true,
+        value,
       }),
     ).not.toThrow();
   });
@@ -141,6 +144,25 @@ describe('assertSessionFieldValue', () => {
       }),
     ).toThrow(DomainValidationError);
   });
+
+  it('rejects a numeric session value outside the supported range', () => {
+    expect(() =>
+      assertSessionFieldValue('numeric', {
+        type: 'numeric',
+        valueMilli: 9_000_000_000_000_001,
+        unit: { kind: 'none' },
+      }),
+    ).toThrow(DomainValidationError);
+  });
+
+  it('rejects a negative time session value', () => {
+    expect(() =>
+      assertSessionFieldValue('time', {
+        type: 'time',
+        valueSeconds: -1,
+      }),
+    ).toThrow(DomainValidationError);
+  });
 });
 
 describe('assertTargetValue', () => {
@@ -170,6 +192,25 @@ describe('assertTargetValue', () => {
         unit: { kind: 'none' },
       }),
     ).not.toThrow();
+  });
+
+  it('accepts a time target', () => {
+    expect(() =>
+      assertTargetValue('time', {
+        type: 'time',
+        valueSeconds: 90,
+      }),
+    ).not.toThrow();
+  });
+
+  it('rejects a numeric target with an invalid unit', () => {
+    expect(() =>
+      assertTargetValue('numeric', {
+        type: 'numeric',
+        valueMilli: 1000,
+        unit: { kind: 'predefined', code: '' },
+      }),
+    ).toThrow(DomainValidationError);
   });
 
   it('rejects a mismatched target type', () => {

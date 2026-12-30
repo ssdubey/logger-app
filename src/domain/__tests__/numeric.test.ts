@@ -1,8 +1,4 @@
-import {
-  assertNumericMilli,
-  formatNumericMilli,
-  parseNumericMilli,
-} from '../validation/numeric';
+import { assertNumericMilli, formatNumericMilli, parseNumericMilli } from '../validation/numeric';
 import { DomainValidationError } from '../errors/domain-validation-error';
 
 describe('parseNumericMilli', () => {
@@ -39,6 +35,10 @@ describe('parseNumericMilli', () => {
   ])('rejects invalid input: %s', (input) => {
     expect(() => parseNumericMilli(input)).toThrow(DomainValidationError);
   });
+
+  it('rejects a non-string input', () => {
+    expect(() => parseNumericMilli(12 as unknown as string)).toThrow(DomainValidationError);
+  });
 });
 
 describe('formatNumericMilli', () => {
@@ -51,12 +51,20 @@ describe('formatNumericMilli', () => {
     [-2500, '-2.5'],
     [0, '0'],
     [9000000000000000, '9000000000000'],
+    [-9000000000000000, '-9000000000000'],
   ])('formats %i as %s', (input, expected) => {
     expect(formatNumericMilli(input)).toBe(expected);
   });
 });
 
 describe('assertNumericMilli', () => {
+  it.each([0, 1, -1, 9000000000000000, -9000000000000000])(
+    'accepts valid milli-value: %s',
+    (value) => {
+      expect(() => assertNumericMilli(value)).not.toThrow();
+    },
+  );
+
   it.each([
     1.5,
     Number.NaN,
@@ -82,8 +90,8 @@ describe('numeric round-trip', () => {
     '9000000000000',
     '-9000000000000',
   ])('preserves %s through parse and format', (input) => {
-    expect(
-      parseNumericMilli(formatNumericMilli(parseNumericMilli(input))),
-    ).toBe(parseNumericMilli(input));
+    expect(parseNumericMilli(formatNumericMilli(parseNumericMilli(input)))).toBe(
+      parseNumericMilli(input),
+    );
   });
 });
