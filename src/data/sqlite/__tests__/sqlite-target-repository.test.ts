@@ -142,6 +142,9 @@ describe('SqliteTargetRepository', () => {
     await expect(
       harness.targets.findTargetEffectiveOn('field-1', '2026-11-30'),
     ).resolves.toBeNull();
+    await expect(
+      harness.targets.findTargetEffectiveOn('field-1', '2027-01-01'),
+    ).resolves.toBeNull();
   });
 
   it('updates a target without losing stored fields', async () => {

@@ -401,6 +401,20 @@ describe('SqliteSessionRepository', () => {
     ).rejects.toBeInstanceOf(PersistenceError);
   });
 
+  it('rejects a text session value longer than 5,000 characters', async () => {
+    await harness.sessions.saveSession(session({ id: 'session-1' }));
+
+    await expect(
+      harness.sessions.saveValue(
+        value({
+          id: 'value-long-text',
+          fieldSnapshotId: 'snapshot-text',
+          value: { type: 'text', value: 'A'.repeat(5001) },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(PersistenceError);
+  });
+
   it('rejects a numeric session value outside the stored milli range', async () => {
     await harness.sessions.saveSession(session({ id: 'session-1' }));
 

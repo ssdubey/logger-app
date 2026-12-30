@@ -68,6 +68,29 @@ describe('SqliteUndoRepository', () => {
     await expect(harness.undo.listNewestFirst()).resolves.toEqual([second, first]);
   });
 
+  it('rejects a second record with the same sequence number', async () => {
+    await harness.undo.save(undo({ id: 'undo-1', sequenceNumber: 1 }));
+
+    await expect(
+      harness.undo.save(undo({ id: 'undo-2', sequenceNumber: 1 })),
+    ).rejects.toBeInstanceOf(PersistenceError);
+    await expect(harness.undo.findById('undo-1')).resolves.toEqual(
+      undo({ id: 'undo-1', sequenceNumber: 1 }),
+    );
+    await expect(harness.undo.findById('undo-2')).resolves.toBeNull();
+  });
+
+  it('rejects a stored undo payload that is not valid JSON', async () => {
+    await harness.database.runAsync(
+      `INSERT INTO undo_records (
+        id, sequence_number, operation_type, payload_version, summary, payload_json, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ['undo-broken', 1, 'delete-activity', 1, 'Broken', '{', CREATED_AT],
+    );
+
+    await expect(harness.undo.findById('undo-broken')).rejects.toBeInstanceOf(PersistenceError);
+  });
+
   it('translates invalid operation types and CHECK constraints', async () => {
     await expect(
       harness.undo.save(

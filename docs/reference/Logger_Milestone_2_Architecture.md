@@ -1191,7 +1191,9 @@ Cover:
 - Soft deletion and permanent purge.
 - Repository mapping and round-trip persistence.
 
-**Step 8 verification:** Existing domain and repository tests already covered most of these items. Node `node:sqlite` tests now also apply and reopen the registered migrations, roll back a failed migration, and exercise uniqueness, self-parent, cross-entry snapshot and stored numeric-range constraints. Fake-query migration tests remain useful for runner control flow; they do not replace Node SQLite verification. Native Expo SQLite smoke tests remain pending. Category-cycle prevention, target-overlap rejection, schedule precedence and daily-entry generation are later use-case work and are not claimed as tested here.
+**Step 8 verification:** Existing domain and repository tests already covered most of these items. Node `node:sqlite` tests now also apply and reopen the registered migrations, persist representative repository data across a file-backed reopen, roll back a failed migration, commit or roll back a transactional permanent delete, and exercise uniqueness, self-parent, cross-entry snapshot, stored numeric-range, text-length and malformed stored-row handling. Fake-query migration tests remain useful for runner control flow; they do not replace Node SQLite verification. Native Expo SQLite smoke tests remain pending.
+
+Known limitations: domain shortcut normalization is not implemented, so case-insensitive shortcut uniqueness currently depends on callers supplying a normalized code. Category-cycle prevention, target-overlap rejection, schedule precedence, daily-entry generation and domain ID validation are later use-case work and are not claimed as tested here.
 
 ### 14.3 Test database driver
 

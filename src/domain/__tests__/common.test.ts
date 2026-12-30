@@ -87,6 +87,10 @@ describe('assertDateRange', () => {
   it('rejects an end date before the start date', () => {
     expect(() => assertDateRange('2026-12-31', '2026-01-01')).toThrow(DomainValidationError);
   });
+
+  it('rejects an invalid start date', () => {
+    expect(() => assertDateRange('2026-02-29', null)).toThrow(DomainValidationError);
+  });
 });
 
 describe('assertSessionFieldValue', () => {
@@ -201,6 +205,15 @@ describe('assertTargetValue', () => {
         valueSeconds: 90,
       }),
     ).not.toThrow();
+  });
+
+  it('rejects a negative time target', () => {
+    expect(() =>
+      assertTargetValue('time', {
+        type: 'time',
+        valueSeconds: -1,
+      }),
+    ).toThrow(DomainValidationError);
   });
 
   it('rejects a numeric target with an invalid unit', () => {

@@ -69,6 +69,16 @@ describe('SqliteShortcutRepository', () => {
     await expect(
       harness.shortcuts.save(shortcut({ id: 'shortcut-3', shortCode: 'wu', normalizedCode: 'wu' })),
     ).rejects.toBeInstanceOf(PersistenceError);
+    await expect(harness.shortcuts.findById('shortcut-1')).resolves.toEqual(first);
+    await expect(harness.shortcuts.findById('shortcut-3')).resolves.toBeNull();
+  });
+
+  it('rejects an empty shortcut code', async () => {
+    await expect(
+      harness.shortcuts.save(
+        shortcut({ id: 'shortcut-empty', shortCode: '  ', normalizedCode: 'wu' }),
+      ),
+    ).rejects.toBeInstanceOf(PersistenceError);
   });
 
   it('translates unexpected storage failures into PersistenceError', async () => {

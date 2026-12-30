@@ -150,6 +150,18 @@ describe('SqliteScheduleRepository', () => {
     ).rejects.toBeInstanceOf(PersistenceError);
   });
 
+  it('rejects stored weekdays that are not valid JSON weekdays', async () => {
+    await harness.schedules.saveSchedule(schedule({ id: 'schedule-1' }));
+    await harness.database.runAsync(
+      'UPDATE activity_schedules SET weekdays_json = ? WHERE id = ?',
+      ['[1, 9]', 'schedule-1'],
+    );
+
+    await expect(harness.schedules.findScheduleById('schedule-1')).rejects.toBeInstanceOf(
+      PersistenceError,
+    );
+  });
+
   it('translates a missing activity foreign key into PersistenceError', async () => {
     await expect(
       harness.schedules.saveSchedule(schedule({ id: 'schedule-orphan', activityId: 'missing' })),

@@ -45,6 +45,12 @@ describe('SqliteCategoryRepository', () => {
 
   it('persists nested categories and lists only active children', async () => {
     const root = category({ id: 'category-root', name: 'Health' });
+    const laterChild = category({
+      id: 'category-child-later',
+      parentId: root.id,
+      name: 'Recovery',
+      sortOrder: 2,
+    });
     const child = category({
       id: 'category-child',
       parentId: root.id,
@@ -65,12 +71,13 @@ describe('SqliteCategoryRepository', () => {
     });
 
     await harness.categories.save(root);
+    await harness.categories.save(laterChild);
     await harness.categories.save(child);
     await harness.categories.save(archivedChild);
     await harness.categories.save(deletedChild);
 
     await expect(harness.categories.listChildren(null)).resolves.toEqual([root]);
-    await expect(harness.categories.listChildren(root.id)).resolves.toEqual([child]);
+    await expect(harness.categories.listChildren(root.id)).resolves.toEqual([child, laterChild]);
   });
 
   it('updates every stored field without losing values', async () => {

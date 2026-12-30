@@ -257,6 +257,21 @@ describe('Node SQLite transaction runner', () => {
     ).resolves.toEqual({ id: 'category-2' });
   });
 
+  it('commits a multi-statement permanent delete through the transaction boundary', async () => {
+    await transactions.run(async (repositories) => {
+      await repositories.activities.save(activity('activity-1', null));
+      await repositories.dailyLogs.saveEntry(entry());
+    });
+
+    await transactions.run(async (repositories) => {
+      await repositories.dailyLogs.deleteEntryPermanently('entry-1');
+    });
+
+    await expect(
+      connection.getFirstAsync('SELECT id FROM daily_activity_entries WHERE id = ?', ['entry-1']),
+    ).resolves.toBeNull();
+  });
+
   it('rolls back a multi-statement permanent delete when the surrounding transaction fails', async () => {
     await transactions.run(async (repositories) => {
       await repositories.activities.save(activity('activity-1', null));

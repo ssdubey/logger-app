@@ -354,6 +354,6 @@ The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.m
 
 Milestone 1 — Project Foundation is complete and verified.
 
-Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented. Domain and SQLite integration tests, including Node `node:sqlite` migration, constraint and transaction coverage, have been audited and extended. Native SQLite platform validation remains pending.
+Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, the application schema through migration version 2, repository contracts, all 11 SQLite repository adapters, and application transaction management are implemented. Domain and SQLite integration tests, including Node `node:sqlite` migration, constraint, reopen and transaction coverage, have been audited and extended. Native SQLite platform validation remains pending. Shortcut case-insensitive uniqueness still depends on unimplemented domain normalization.
 
 Do not infer implementation completion from this architecture document.
