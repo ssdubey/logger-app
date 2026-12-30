@@ -190,6 +190,73 @@ describe('Node SQLite transaction runner', () => {
     ).resolves.toEqual({ id: 'category-2' });
   });
 
+  it('completes two independent concurrent transactions and persists both writes', async () => {
+    let releaseFirst: () => void = () => undefined;
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let firstStarted: () => void = () => undefined;
+    const firstHasStarted = new Promise<void>((resolve) => {
+      firstStarted = resolve;
+    });
+
+    const first = transactions.run(async (repositories) => {
+      await repositories.categories.save(category('category-1'));
+      firstStarted();
+      await firstGate;
+    });
+    await firstHasStarted;
+
+    const second = transactions.run(async (repositories) => {
+      await repositories.categories.save(category('category-2'));
+    });
+
+    releaseFirst();
+    await Promise.all([first, second]);
+
+    await expect(
+      connection.getFirstAsync('SELECT id FROM categories WHERE id = ?', ['category-1']),
+    ).resolves.toEqual({ id: 'category-1' });
+    await expect(
+      connection.getFirstAsync('SELECT id FROM categories WHERE id = ?', ['category-2']),
+    ).resolves.toEqual({ id: 'category-2' });
+  });
+
+  it('runs the next queued transaction after the first transaction fails', async () => {
+    const failure = new Error('first transaction failed');
+    let releaseFirst: () => void = () => undefined;
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let firstStarted: () => void = () => undefined;
+    const firstHasStarted = new Promise<void>((resolve) => {
+      firstStarted = resolve;
+    });
+
+    const first = transactions.run(async (repositories) => {
+      await repositories.categories.save(category('category-1'));
+      firstStarted();
+      await firstGate;
+      throw failure;
+    });
+    await firstHasStarted;
+
+    const second = transactions.run(async (repositories) => {
+      await repositories.categories.save(category('category-2'));
+    });
+
+    releaseFirst();
+    await expect(first).rejects.toBe(failure);
+    await second;
+
+    await expect(
+      connection.getFirstAsync('SELECT id FROM categories WHERE id = ?', ['category-1']),
+    ).resolves.toBeNull();
+    await expect(
+      connection.getFirstAsync('SELECT id FROM categories WHERE id = ?', ['category-2']),
+    ).resolves.toEqual({ id: 'category-2' });
+  });
+
   it('rolls back a multi-statement permanent delete when the surrounding transaction fails', async () => {
     await transactions.run(async (repositories) => {
       await repositories.activities.save(activity('activity-1', null));

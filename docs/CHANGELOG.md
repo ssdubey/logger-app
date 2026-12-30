@@ -24,6 +24,10 @@ All notable changes to Logger are documented in this file.
 - Added an application `TransactionRunner` contract, an Expo SQLite transaction adapter, and a test-only Node SQLite transaction runner.
 - Added `createCategoryWithActivity` as an application-boundary example that saves a category and an activity in one transaction.
 
+### Changed
+
+- Serialized independent concurrent application transactions instead of rejecting a second `run()` call as nested.
+
 ### Verified
 
 - `npm run typecheck`

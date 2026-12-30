@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 
+import { createAsyncQueue } from '../database/async-queue';
 import type { SqliteExecutor } from '../database/sqlite-executor';
 import { NodeSqliteExecutor } from './node-sqlite-executor';
 
@@ -8,7 +9,8 @@ import { NodeSqliteExecutor } from './node-sqlite-executor';
  *
  * The transaction callback receives a separate executor over the same
  * database. Writes through the outer executor are refused while that
- * transaction is open.
+ * transaction is open. Independent exclusive transactions are serialized.
+ * Nested exclusive transactions are unsupported.
  */
 export class NodeSqliteConnection {
   readonly outerExecutor: NodeSqliteExecutor;
@@ -16,6 +18,7 @@ export class NodeSqliteConnection {
   readonly outerStatements: string[] = [];
 
   private readonly database: DatabaseSync;
+  private readonly enqueue = createAsyncQueue();
   private active = false;
 
   constructor(database: DatabaseSync) {
@@ -61,27 +64,25 @@ export class NodeSqliteConnection {
   }
 
   async withExclusiveTransactionAsync(task: (txn: SqliteExecutor) => Promise<void>): Promise<void> {
-    if (this.active) {
-      throw new Error('Nested transactions are not supported.');
-    }
+    return this.enqueue(async () => {
+      this.active = true;
+      const transactionExecutor = new RecordingExecutor(this.database, this.transactionStatements);
 
-    this.active = true;
-    this.database.exec('BEGIN IMMEDIATE');
-    const transactionExecutor = new RecordingExecutor(this.database, this.transactionStatements);
-
-    try {
-      await task(transactionExecutor);
-      this.database.exec('COMMIT');
-    } catch (error) {
       try {
-        this.database.exec('ROLLBACK');
-      } catch {
-        // Preserve the original application or persistence error.
+        this.database.exec('BEGIN IMMEDIATE');
+        await task(transactionExecutor);
+        this.database.exec('COMMIT');
+      } catch (error) {
+        try {
+          this.database.exec('ROLLBACK');
+        } catch {
+          // Preserve the original application or persistence error.
+        }
+        throw error;
+      } finally {
+        this.active = false;
       }
-      throw error;
-    } finally {
-      this.active = false;
-    }
+    });
   }
 
   close(): void {

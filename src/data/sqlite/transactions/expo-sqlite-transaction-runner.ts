@@ -1,7 +1,19 @@
 import type { Repositories, TransactionRunner } from '../../../services/application';
+import { createAsyncQueue } from '../database/async-queue';
 import { asSqliteConnection } from '../database/database-client';
 import { initializeLoggerDatabase } from '../database/initialize-database';
 import { createSqliteRepositories } from '../repositories/create-sqlite-repositories';
+
+/**
+ * Expo exclusive transactions open a separate connection and do not queue
+ * competing writers. Independent application transactions are therefore
+ * serialized on the shared Logger database.
+ *
+ * Nested `run()` calls are unsupported. A nested call would wait for the
+ * outer transaction to finish and deadlock. Nesting is not detected at
+ * runtime.
+ */
+const enqueueExpoTransaction = createAsyncQueue();
 
 /**
  * Production transaction adapter for Expo SQLite.
@@ -11,16 +23,8 @@ import { createSqliteRepositories } from '../repositories/create-sqlite-reposito
  * Repositories are built from that transaction connection only.
  */
 export class ExpoSqliteTransactionRunner implements TransactionRunner {
-  private active = false;
-
   async run<T>(operation: (repositories: Repositories) => Promise<T>): Promise<T> {
-    if (this.active) {
-      throw new Error('Nested transactions are not supported.');
-    }
-
-    this.active = true;
-
-    try {
+    return enqueueExpoTransaction(async () => {
       const { database } = await initializeLoggerDatabase();
       let result: T | undefined;
       let completed = false;
@@ -36,8 +40,6 @@ export class ExpoSqliteTransactionRunner implements TransactionRunner {
       }
 
       return result as T;
-    } finally {
-      this.active = false;
-    }
+    });
   }
 }
