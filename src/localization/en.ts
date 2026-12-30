@@ -32,6 +32,16 @@ export const en = {
       milestoneNote: 'Foundation ready — scheduled for Milestones 7 and 8.',
     },
   },
+  activities: {
+    loading: 'Loading activities…',
+    errorTitle: 'Could not load activities',
+    retry: 'Try Again',
+    emptyTitle: 'No categories or activities yet',
+    emptyDescription:
+      'Your local database is ready. Category and activity creation will be available in Step 3.2.',
+    categoriesSection: 'Categories',
+    activitiesSection: 'Activities',
+  },
 } as const;
 
 export type AppStrings = typeof en;

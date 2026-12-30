@@ -2,7 +2,18 @@
 
 All notable changes to Logger are documented in this file.
 
-## [Unreleased] — Milestone 2 (Architecture and Data Foundation)
+## [Unreleased] — Milestone 3 (Step 3.1 Application Integration Foundation)
+
+### Added
+
+- Added `AppDependenciesProvider` and `useAppDependencies` (`src/providers/`) to initialize `logger.db` on startup and provide `repositories`, `transactions`, `idGenerator`, and `schemaVersion` via React Context with safe error/retry handling.
+- Wired `AppDependenciesProvider` into `src/app/_layout.tsx`.
+- Added `loadActivitiesOverview` application use case (`src/services/application/use-cases/load-activities-overview.ts`) and `useActivitiesOverview` hook (`src/hooks/useActivitiesOverview.ts`).
+- Replaced the placeholder Activities tab (`src/app/(tabs)/activities.tsx`) with a functional foundation supporting loading, error (with retry), empty, and root category/activity list states with pull-to-refresh.
+- Added semantic `error` color token (`src/theme/colors.ts`) and `activities` strings (`src/localization/en.ts`).
+- Added unit and component tests for `loadActivitiesOverview`, `AppDependenciesProvider`, and `ActivitiesScreen`.
+
+## [0.2.0] — 2026-12-30 (Milestone 2 — Architecture and Data Foundation)
 
 ### Added
 

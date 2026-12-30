@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Temporary: registers `runBigIntSmokeTest` on the global object in development.
 import '@/dev/bigint-smoke-test';
+import { AppDependenciesProvider } from '@/providers';
 import { useAppTheme } from '@/theme';
 
 export default function RootLayout() {
@@ -11,15 +12,17 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-      </Stack>
+      <AppDependenciesProvider>
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+      </AppDependenciesProvider>
     </SafeAreaProvider>
   );
 }

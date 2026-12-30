@@ -6,6 +6,7 @@ export interface ColorPalette {
   border: string;
   tint: string;
   tabInactive: string;
+  error: string;
 }
 
 export const lightColors: ColorPalette = {
@@ -16,6 +17,7 @@ export const lightColors: ColorPalette = {
   border: '#E2E6EC',
   tint: '#1D4ED8',
   tabInactive: '#6B7280',
+  error: '#B91C1C',
 };
 
 export const darkColors: ColorPalette = {
@@ -26,4 +28,5 @@ export const darkColors: ColorPalette = {
   border: '#2B303B',
   tint: '#60A5FA',
   tabInactive: '#8A93A3',
+  error: '#F87171',
 };
