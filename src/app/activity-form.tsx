@@ -24,9 +24,8 @@ import {
   deleteTrackingField,
   loadActivityDetail,
   loadActivityHierarchy,
-  moveActivity,
-  renameActivity,
   reorderTrackingFields,
+  updateActivity,
   updateTrackingField,
 } from '@/services/application';
 import { useAppTheme } from '@/theme';
@@ -57,7 +56,6 @@ export default function ActivityFormScreen() {
   const appDependencies = useAppDependencies();
 
   const [name, setName] = useState('');
-  const [originalCategoryId, setOriginalCategoryId] = useState<string | null>(initialCategoryId);
   const [categoryId, setCategoryId] = useState<string | null>(initialCategoryId);
   const [allCategories, setAllCategories] = useState<readonly Category[]>([]);
   const [persistedFields, setPersistedFields] = useState<readonly TrackingField[]>([]);
@@ -106,7 +104,6 @@ export default function ActivityFormScreen() {
           }
           setName(detail.activity.name);
           setCategoryId(detail.activity.categoryId);
-          setOriginalCategoryId(detail.activity.categoryId);
           setPersistedFields(detail.fields);
         }
       } catch (loadError) {
@@ -135,10 +132,11 @@ export default function ActivityFormScreen() {
     try {
       const { transactions, idGenerator } = appDependencies.dependencies;
       if (isEditing && params.id) {
-        await renameActivity(transactions, { id: params.id, name });
-        if (categoryId !== originalCategoryId) {
-          await moveActivity(transactions, { id: params.id, destinationCategoryId: categoryId });
-        }
+        await updateActivity(transactions, {
+          id: params.id,
+          name,
+          destinationCategoryId: categoryId,
+        });
       } else {
         await createActivity(transactions, idGenerator, {
           name,

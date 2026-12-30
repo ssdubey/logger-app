@@ -32,6 +32,12 @@ export interface MoveActivityInput {
   readonly destinationCategoryId: string | null;
 }
 
+export interface UpdateActivityInput {
+  readonly id: string;
+  readonly name: string;
+  readonly destinationCategoryId: string | null;
+}
+
 export interface ReorderActivitiesInput {
   readonly categoryId: string | null;
   readonly orderedActivityIds: readonly string[];
@@ -208,6 +214,72 @@ export async function moveActivity(
       ...existing,
       categoryId: input.destinationCategoryId,
       sortOrder: nextSortOrder(destinationSiblings),
+      updatedAt: timestamp,
+    };
+
+    await repositories.activities.save(updated);
+    return updated;
+  });
+}
+
+/**
+ * Updates an activity's name and parent category in one atomic transaction.
+ *
+ * Preserves ID, creation timestamp, and tracking fields. Avoids writing when
+ * neither value changed.
+ */
+export async function updateActivity(
+  transactions: TransactionRunner,
+  input: UpdateActivityInput,
+  now: () => UtcTimestamp = () => new Date().toISOString(),
+): Promise<Activity> {
+  const name = normalizeRequiredName(input.name, 'Activity name');
+  const timestamp = now();
+
+  return transactions.run(async (repositories) => {
+    const existing = await repositories.activities.findById(input.id);
+    if (existing === null || existing.archivedAt !== null || existing.deletedAt !== null) {
+      throw new DomainValidationError(
+        'Activity was not found or is inactive.',
+        'ACTIVITY_NOT_FOUND',
+      );
+    }
+
+    const nameChanged = existing.name !== name;
+    const categoryChanged = existing.categoryId !== input.destinationCategoryId;
+
+    if (!nameChanged && !categoryChanged) {
+      return existing;
+    }
+
+    let sortOrder = existing.sortOrder;
+
+    if (categoryChanged) {
+      if (input.destinationCategoryId !== null) {
+        const destination = await repositories.categories.findById(input.destinationCategoryId);
+        if (
+          destination === null ||
+          destination.archivedAt !== null ||
+          destination.deletedAt !== null
+        ) {
+          throw new DomainValidationError(
+            'Selected destination category does not exist or is inactive.',
+            'INVALID_PARENT_CATEGORY',
+          );
+        }
+      }
+
+      const destinationSiblings = await repositories.activities.listByCategory(
+        input.destinationCategoryId,
+      );
+      sortOrder = nextSortOrder(destinationSiblings);
+    }
+
+    const updated: Activity = {
+      ...existing,
+      name,
+      categoryId: input.destinationCategoryId,
+      sortOrder,
       updatedAt: timestamp,
     };
 

@@ -17,12 +17,14 @@ export {
   moveCategory,
   renameCategory,
   reorderCategories,
+  updateCategory,
 } from './use-cases/category-use-cases';
 export type {
   CreateCategoryInput,
   MoveCategoryInput,
   RenameCategoryInput,
   ReorderCategoriesInput,
+  UpdateCategoryInput,
 } from './use-cases/category-use-cases';
 export {
   createActivity,
@@ -30,6 +32,7 @@ export {
   moveActivity,
   renameActivity,
   reorderActivities,
+  updateActivity,
 } from './use-cases/activity-use-cases';
 export type {
   ActivityDetail,
@@ -38,6 +41,7 @@ export type {
   RenameActivityInput,
   ReorderActivitiesInput,
   TrackingFieldDraft,
+  UpdateActivityInput,
 } from './use-cases/activity-use-cases';
 export {
   createTrackingField,

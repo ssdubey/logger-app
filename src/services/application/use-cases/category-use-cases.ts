@@ -24,6 +24,12 @@ export interface MoveCategoryInput {
   readonly destinationParentId: string | null;
 }
 
+export interface UpdateCategoryInput {
+  readonly id: string;
+  readonly name: string;
+  readonly destinationParentId: string | null;
+}
+
 export interface ReorderCategoriesInput {
   readonly parentId: string | null;
   readonly orderedCategoryIds: readonly string[];
@@ -164,6 +170,87 @@ export async function moveCategory(
       ...existing,
       parentId: input.destinationParentId,
       sortOrder: nextSortOrder(destinationSiblings),
+      updatedAt: timestamp,
+    };
+
+    await repositories.categories.save(updated);
+    return updated;
+  });
+}
+
+/**
+ * Updates a category's name and parent in one atomic transaction.
+ *
+ * Preserves ID, creation timestamp, and descendants. Avoids writing when
+ * neither value changed.
+ */
+export async function updateCategory(
+  transactions: TransactionRunner,
+  input: UpdateCategoryInput,
+  now: () => UtcTimestamp = () => new Date().toISOString(),
+): Promise<Category> {
+  const name = normalizeRequiredName(input.name, 'Category name');
+  const timestamp = now();
+
+  return transactions.run(async (repositories) => {
+    const existing = await repositories.categories.findById(input.id);
+    if (existing === null || existing.archivedAt !== null || existing.deletedAt !== null) {
+      throw new DomainValidationError(
+        'Category was not found or is inactive.',
+        'CATEGORY_NOT_FOUND',
+      );
+    }
+
+    const nameChanged = existing.name !== name;
+    const parentChanged = existing.parentId !== input.destinationParentId;
+
+    if (!nameChanged && !parentChanged) {
+      return existing;
+    }
+
+    let sortOrder = existing.sortOrder;
+
+    if (parentChanged) {
+      if (input.destinationParentId !== null) {
+        const parentById = new Map<string, string | null>();
+        let cursor: string | null = input.destinationParentId;
+
+        while (cursor !== null) {
+          if (cursor === input.id) {
+            parentById.set(cursor, existing.parentId);
+            break;
+          }
+          if (parentById.has(cursor)) {
+            break;
+          }
+          const candidate = await repositories.categories.findById(cursor);
+          if (candidate === null || candidate.archivedAt !== null || candidate.deletedAt !== null) {
+            if (cursor === input.destinationParentId) {
+              throw new DomainValidationError(
+                'Selected destination category does not exist or is inactive.',
+                'INVALID_PARENT_CATEGORY',
+              );
+            }
+            break;
+          }
+          parentById.set(candidate.id, candidate.parentId);
+          cursor = candidate.parentId;
+        }
+
+        assertValidCategoryMove(input.id, input.destinationParentId, parentById);
+      }
+
+      const destinationSiblings = await repositories.categories.listChildren(
+        input.destinationParentId,
+      );
+      sortOrder = nextSortOrder(destinationSiblings);
+    }
+
+    const updated: Category = {
+      ...existing,
+      name,
+      parentId: input.destinationParentId,
+      sortOrder,
       updatedAt: timestamp,
     };
 

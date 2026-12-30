@@ -17,8 +17,7 @@ import {
   collectDescendantCategoryIds,
   createCategory,
   loadActivityHierarchy,
-  moveCategory,
-  renameCategory,
+  updateCategory,
 } from '@/services/application';
 import { useAppTheme } from '@/theme';
 
@@ -33,7 +32,6 @@ export default function CategoryFormScreen() {
   const appDependencies = useAppDependencies();
 
   const [name, setName] = useState('');
-  const [originalParentId, setOriginalParentId] = useState<string | null>(initialParentId);
   const [parentId, setParentId] = useState<string | null>(initialParentId);
   const [allCategories, setAllCategories] = useState<readonly Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +64,6 @@ export default function CategoryFormScreen() {
           } else {
             setName(category.name);
             setParentId(category.parentId);
-            setOriginalParentId(category.parentId);
           }
         }
       } catch (loadError) {
@@ -95,10 +92,11 @@ export default function CategoryFormScreen() {
     try {
       const { transactions, idGenerator } = appDependencies.dependencies;
       if (isEditing && params.id) {
-        await renameCategory(transactions, { id: params.id, name });
-        if (parentId !== originalParentId) {
-          await moveCategory(transactions, { id: params.id, destinationParentId: parentId });
-        }
+        await updateCategory(transactions, {
+          id: params.id,
+          name,
+          destinationParentId: parentId,
+        });
       } else {
         await createCategory(transactions, idGenerator, { name, parentId });
       }

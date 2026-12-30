@@ -13,6 +13,8 @@ import {
   moveCategory,
   reorderActivities,
   reorderCategories,
+  updateActivity,
+  updateCategory,
 } from '../../../services/application';
 
 const NOW = () => '2026-12-30T11:00:00.000Z';
@@ -233,5 +235,121 @@ describe('Step 3.3 hierarchy organisation (Node SQLite)', () => {
     const children = await repositories.categories.listChildren(null);
     expect(children.map((c) => c.id)).toEqual([a.id, b.id]);
     expect(children.map((c) => c.sortOrder)).toEqual([0, 1]);
+  });
+
+  it('atomically updates category name and parent and rolls back on cycle or invalid destination', async () => {
+    const health = await createCategory(
+      transactions,
+      idGenerator,
+      { name: 'Health', parentId: null },
+      NOW,
+    );
+    const cardio = await createCategory(
+      transactions,
+      idGenerator,
+      { name: 'Cardio', parentId: health.id },
+      NOW,
+    );
+    const hiit = await createCategory(
+      transactions,
+      idGenerator,
+      { name: 'HIIT', parentId: cardio.id },
+      NOW,
+    );
+    const lifestyle = await createCategory(
+      transactions,
+      idGenerator,
+      { name: 'Lifestyle', parentId: null },
+      NOW,
+    );
+
+    const updated = await updateCategory(
+      transactions,
+      { id: cardio.id, name: 'Conditioning', destinationParentId: lifestyle.id },
+      NOW,
+    );
+    expect(updated.id).toBe(cardio.id);
+    expect(updated.name).toBe('Conditioning');
+    expect(updated.parentId).toBe(lifestyle.id);
+    expect(updated.createdAt).toBe(cardio.createdAt);
+
+    const repositories = createSqliteRepositories(connection.outerExecutor);
+    const persistedHiit = await repositories.categories.findById(hiit.id);
+    expect(persistedHiit?.parentId).toBe(cardio.id);
+
+    await expect(
+      updateCategory(
+        transactions,
+        { id: cardio.id, name: 'Should Roll Back', destinationParentId: hiit.id },
+        NOW,
+      ),
+    ).rejects.toThrow(DomainValidationError);
+
+    const afterCycleAttempt = await repositories.categories.findById(cardio.id);
+    expect(afterCycleAttempt?.name).toBe('Conditioning');
+    expect(afterCycleAttempt?.parentId).toBe(lifestyle.id);
+
+    await expect(
+      updateCategory(
+        transactions,
+        { id: cardio.id, name: 'Missing Dest', destinationParentId: 'missing-id' },
+        NOW,
+      ),
+    ).rejects.toThrow(DomainValidationError);
+
+    const afterInvalidDest = await repositories.categories.findById(cardio.id);
+    expect(afterInvalidDest?.name).toBe('Conditioning');
+    expect(afterInvalidDest?.parentId).toBe(lifestyle.id);
+  });
+
+  it('atomically updates activity name and parent and rolls back on invalid destination', async () => {
+    const catA = await createCategory(
+      transactions,
+      idGenerator,
+      { name: 'A', parentId: null },
+      NOW,
+    );
+    const catB = await createCategory(
+      transactions,
+      idGenerator,
+      { name: 'B', parentId: null },
+      NOW,
+    );
+    const { activity, fields } = await createActivity(
+      transactions,
+      idGenerator,
+      {
+        name: 'Push-ups',
+        categoryId: catA.id,
+        fields: [{ name: 'Reps', fieldType: 'numeric', unit: { kind: 'custom', label: 'reps' } }],
+      },
+      NOW,
+    );
+
+    const updated = await updateActivity(
+      transactions,
+      { id: activity.id, name: 'Diamond Push-ups', destinationCategoryId: catB.id },
+      NOW,
+    );
+    expect(updated.id).toBe(activity.id);
+    expect(updated.name).toBe('Diamond Push-ups');
+    expect(updated.categoryId).toBe(catB.id);
+    expect(updated.createdAt).toBe(activity.createdAt);
+
+    const repositories = createSqliteRepositories(connection.outerExecutor);
+    const persistedFields = await repositories.trackingFields.listByActivity(activity.id);
+    expect(persistedFields.map((f) => f.id)).toEqual(fields.map((f) => f.id));
+
+    await expect(
+      updateActivity(
+        transactions,
+        { id: activity.id, name: 'Should Roll Back', destinationCategoryId: 'missing-id' },
+        NOW,
+      ),
+    ).rejects.toThrow(DomainValidationError);
+
+    const afterFailure = await repositories.activities.findById(activity.id);
+    expect(afterFailure?.name).toBe('Diamond Push-ups');
+    expect(afterFailure?.categoryId).toBe(catB.id);
   });
 });

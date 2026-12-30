@@ -11,6 +11,7 @@ All notable changes to Logger are documented in this file.
 - Updated `src/app/(tabs)/activities.tsx` with local expand/collapse state, Up/Down manual sibling ordering, and Hierarchy / Flat view toggle displaying full category paths.
 - Updated `src/app/category-form.tsx` and `src/app/activity-form.tsx` to allow moving existing categories and activities between parents when editing.
 - Added domain, Node SQLite integration, and UI tests for expand/collapse, moves, cycle rejection, reordering, rollback, and flat-view path display.
+- Added atomic `updateCategory` and `updateActivity` use cases (single `transactions.run(...)` for combined name + parent edits) and updated `category-form.tsx` and `activity-form.tsx` to use them, preventing partial commits when a move fails.
 
 ### Added (Step 3.2 — Category, Activity and Tracking-Field CRUD)
 
