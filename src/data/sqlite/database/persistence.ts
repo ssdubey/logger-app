@@ -43,3 +43,29 @@ export function requireStoredInteger(value: unknown, field: string): number {
 
   return value;
 }
+
+export function requireStoredNullableInteger(value: unknown, field: string): number | null {
+  if (value === null) {
+    return null;
+  }
+
+  return requireStoredInteger(value, field);
+}
+
+export function requireStoredBooleanFlag(value: unknown, field: string): boolean {
+  const flag = requireStoredInteger(value, field);
+
+  if (flag === 0) {
+    return false;
+  }
+
+  if (flag === 1) {
+    return true;
+  }
+
+  throw new PersistenceError(`Stored ${field} is not 0 or 1.`);
+}
+
+export function booleanFlag(value: boolean): 0 | 1 {
+  return value ? 1 : 0;
+}

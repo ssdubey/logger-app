@@ -17,6 +17,7 @@ All notable changes to Logger are documented in this file.
 - Added migration version 1, which creates the approved application tables and constraints.
 - Added database-independent repository contracts.
 - Added SQLite adapters and row mappers for categories, activities and tracking fields.
+- Added SQLite adapters and row mappers for daily logs, field snapshots, sessions and session values.
 - Evaluated Node 26 `node:sqlite` for repository integration tests. Expo SQLite remains the production database.
 
 ### Verified
