@@ -14,7 +14,7 @@ Milestone 2 establishes the domain and persistence foundation for Logger.
 
 The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
 
-The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner and migration version 1 of the application schema are implemented; repositories and platform smoke tests remain pending.
+The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, migration version 1 of the application schema, repository contracts, and the category, activity and tracking-field SQLite adapters are implemented. The remaining repository adapters, transaction management and platform smoke tests remain pending.
 
 ### 1.1 In scope
 
@@ -966,7 +966,7 @@ Use Ports and Adapters (Hexagonal Architecture).
 
 Interfaces belong in the domain/application boundary, not in the SQLite implementation.
 
-Implemented Step 6A interfaces, matching the proposed boundaries below. Child tables are grouped with the record that owns them. SQLite adapters remain pending.
+Implemented Step 6A interfaces, matching the proposed boundaries below. Child tables are grouped with the record that owns them. SQLite adapters for `CategoryRepository`, `ActivityRepository` and `TrackingFieldRepository` are implemented. The remaining adapters remain pending.
 
 Proposed interfaces:
 
@@ -995,6 +995,8 @@ src/data/sqlite/
   migrations/
   mappers/
 ```
+
+`SqliteCategoryRepository`, `SqliteActivityRepository` and `SqliteTrackingFieldRepository` are implemented. They persist the complete domain entity, translate storage failures to `PersistenceError`, and keep the documented list scopes. The other repository adapters are not implemented yet.
 
 Responsibilities:
 
@@ -1182,7 +1184,7 @@ The current development environment uses Node 26.
 
 **Approved:** Evaluate Node's built-in `node:sqlite` for repository integration tests.
 
-The evaluation must establish whether it can support the required SQL, transaction behaviour and repository test setup without introducing a complicated abstraction or a second production persistence implementation.
+**Evaluation result (2026-12-30):** Node 26.9.0 `node:sqlite` is suitable for repository integration tests. A test-only `SqliteExecutor` runs the same adapter SQL used in production. Parameterized queries, foreign keys, CHECK constraints and file-backed WAL worked. In-memory databases remain on the `memory` journal and cannot enable WAL. Exclusive Expo transactions are still unproven on device. This evaluation did not add a production persistence implementation.
 
 Do not add a second SQLite package merely for testing unless the built-in driver proves unsuitable.
 
@@ -1239,7 +1241,7 @@ The existing iOS-first strategy does not permit architecture choices that force 
 | Zustand | Lightweight UI state | Optional; adopt only if justified by actual UI needs |
 | React Hook Form | Form management | Deferred until UI milestone |
 | Zod | Runtime validation | Evaluate against existing validation needs |
-| Node built-in SQLite | Repository integration testing | Approved for evaluation; feasibility not yet proven |
+| Node built-in SQLite | Repository integration testing | Evaluated on Node 26.9.0; suitable for repository integration tests |
 | Additional SQLite test package | Avoid unless necessary | Not approved |
 | Migration framework | Do not add initially | Preferred approach |
 | Cloud/backend database | Not required | Excluded |
@@ -1291,9 +1293,9 @@ No Milestone 3 UI work should be mixed into this milestone.
 | UUIDv4 IDs | Approved | Injectable ID-generation interface |
 | `BigInt`/rational conversion arithmetic | Recommended | Validate implementation complexity |
 | Versioned immutable migrations | Approved direction | Implementation pending |
-| Ports and Adapters repositories | Approved direction | Implementation pending |
+| Ports and Adapters repositories | Approved direction | Contracts implemented; category, activity and tracking-field adapters implemented |
 | Zustand | Optional | Only if actual UI need is demonstrated |
-| Node built-in SQLite for tests | Approved for evaluation | Feasibility not yet established |
+| Node built-in SQLite for tests | Evaluated | Suitable for repository integration tests; Expo SQLite remains production |
 | Historical category-path snapshot | Design requirement | Preserve hierarchy meaning |
 | Session values reference field snapshots | Design requirement | Enforce historical consistency |
 | Schedule versioning and date exceptions | Design direction | Preserve generated entries |

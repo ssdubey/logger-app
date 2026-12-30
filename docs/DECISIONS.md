@@ -210,7 +210,7 @@ This file records consequential architectural and tooling decisions. Do not sile
 ## ADR-013: Repository Integration Test Driver Evaluation
 
 - **Date:** 2026-12-28
-- **Status:** Accepted for evaluation; technical feasibility pending
+- **Status:** Accepted; Node 26 `node:sqlite` evaluated as suitable for repository integration tests
 - **Context:** The development environment uses Node 26, which includes built-in SQLite functionality.
 - **Problem:** Test repository persistence without adding another SQLite package unnecessarily.
 - **Alternatives Considered:**
@@ -219,7 +219,7 @@ This file records consequential architectural and tooling decisions. Do not sile
   3. Test all persistence behaviour only through Expo platform builds.
 - **Selected Decision:** Evaluate Node 26 built-in `node:sqlite` for repository integration tests, and run Expo SQLite persistence smoke tests on actual platform builds.
 - **Reasons:** Potentially reduces test dependencies while preserving validation of the production runtime.
-- **Consequences:** This is permission to evaluate, not proof of suitability. If driver differences require a complicated abstraction or duplicate production code, prefer simpler production architecture and test Expo SQLite directly.
+- **Consequences:** Node 26.9.0 `node:sqlite` can run the production adapter SQL through a test-only executor. In-memory databases cannot enable WAL. Expo SQLite platform smoke tests remain mandatory.
 - **Platform Implications:** iOS and Android smoke tests remain mandatory regardless of Node test-driver suitability.
 
 ---

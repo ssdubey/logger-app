@@ -6,8 +6,9 @@ Current contents:
 
 - `sqlite/database/` — open `logger.db`, configure foreign keys and WAL, and run migrations.
 - `sqlite/migrations/001_initial_schema.ts` — migration version 1, creating the approved application tables.
+- `sqlite/mappers/` and `sqlite/repositories/` — SQLite adapters for categories, activities and tracking fields.
 
-`schema_migrations` is migration infrastructure only. Repositories and row mappers are not implemented yet.
+`schema_migrations` is migration infrastructure only. The remaining repository adapters are not implemented yet.
 
 Boundary rule:
 

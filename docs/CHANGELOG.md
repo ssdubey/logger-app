@@ -15,7 +15,9 @@ All notable changes to Logger are documented in this file.
 - Added the predefined unit catalogue, exact rational conversion arithmetic, unit conversion, aggregation and display-unit selection.
 - Added Expo SQLite `~58.0.20`, database connection initialization, and a versioned migration runner.
 - Added migration version 1, which creates the approved application tables and constraints.
-- Added database-independent repository contracts. SQLite repository adapters are not implemented yet.
+- Added database-independent repository contracts.
+- Added SQLite adapters and row mappers for categories, activities and tracking fields.
+- Evaluated Node 26 `node:sqlite` for repository integration tests. Expo SQLite remains the production database.
 
 ### Verified
 

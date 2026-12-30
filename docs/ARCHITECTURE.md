@@ -118,7 +118,7 @@ The navigation shell is implemented. Functional feature screens belong to later 
 
 ## 5. Domain, Data and Persistence Architecture
 
-**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. SQLite repository adapters and native SQLite platform validation remain pending.
+**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. SQLite adapters for categories, activities and tracking fields are implemented and integration-tested with Node `node:sqlite`. The remaining repository adapters, transaction management and native SQLite platform validation remain pending.
 
 The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -206,7 +206,9 @@ Use Ports and Adapters:
 
 Application use cases own transaction boundaries for operations spanning multiple repositories.
 
-**Implemented contracts (Step 6A):** interfaces live in `src/domain/ports/repositories/`. SQLite adapters are not implemented yet.
+**Implemented contracts (Step 6A):** interfaces live in `src/domain/ports/repositories/`.
+
+**Implemented adapters (Step 6B, first group):** `SqliteCategoryRepository`, `SqliteActivityRepository` and `SqliteTrackingFieldRepository` live in `src/data/sqlite/repositories/`, with row mappers in `src/data/sqlite/mappers/`. They use the shared Logger database connection and parameterized SQL. `save` upserts the complete domain entity. List queries keep the documented active, archived and deleted scopes. The remaining eight repository adapters are not implemented yet.
 
 | Repository                      | Tables                                                  |
 | ------------------------------- | ------------------------------------------------------- |
@@ -238,7 +240,7 @@ Zustand is optional. It may be adopted only if actual UI requirements justify it
 
 - Pure domain rules are unit-tested independently.
 - Repository persistence is integration-tested.
-- Node 26 built-in `node:sqlite` will be evaluated for repository integration tests.
+- Node 26 `node:sqlite` is suitable for repository integration tests through a test-only `SqliteExecutor`. It supports parameterized SQL, foreign keys, CHECK constraints and file-backed WAL. In-memory databases stay on the `memory` journal. Expo SQLite remains the production database.
 - Expo SQLite must receive actual platform smoke tests.
 - The Node driver evaluation must not create a second production persistence implementation.
 - iOS and Android compatibility must be validated.
@@ -344,6 +346,6 @@ The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.m
 
 Milestone 1 — Project Foundation is complete and verified.
 
-Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. SQLite repository adapters and native SQLite platform validation remain pending.
+Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. SQLite adapters for categories, activities and tracking fields are implemented and tested with Node `node:sqlite`. The remaining repository adapters, transaction management and native SQLite platform validation remain pending.
 
 Do not infer implementation completion from this architecture document.

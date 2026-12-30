@@ -8,6 +8,14 @@ export { DatabaseInitializationError, MigrationError } from './database/errors';
 export { initializeLoggerDatabase } from './database/initialize-database';
 export { runMigrations, validateMigrations } from './database/migration-runner';
 export { migrations } from './migrations';
+export {
+  createSqliteOrganizationRepositories,
+  openSqliteOrganizationRepositories,
+  SqliteActivityRepository,
+  SqliteCategoryRepository,
+  SqliteTrackingFieldRepository,
+} from './repositories';
 export type { Migration } from './migrations';
 export type { InitializedDatabase } from './database/initialize-database';
 export type { MigrationRunResult } from './database/migration-runner';
+export type { SqliteOrganizationRepositories } from './repositories';
