@@ -112,11 +112,13 @@ export default function CategoryFormScreen() {
     }
   };
 
-  const excludedIds =
-    isEditing && params.id
-      ? collectDescendantCategoryIds(allCategories, params.id)
-      : new Set<string>();
-  const availableParents = allCategories.filter((category) => !excludedIds.has(category.id));
+  const editingCategoryId = isEditing ? params.id : undefined;
+  const excludedIds = editingCategoryId
+    ? collectDescendantCategoryIds(allCategories, editingCategoryId)
+    : new Set<string>();
+  const availableParents = allCategories.filter(
+    (category) => category.id !== editingCategoryId && !excludedIds.has(category.id),
+  );
 
   return (
     <>
