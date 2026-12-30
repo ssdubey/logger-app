@@ -11,10 +11,12 @@ import {
 const SAVE_REPORT_CONFIGURATION_SQL = `
 INSERT INTO report_configurations (
   id,
+  singleton,
   config_json,
   updated_at
-) VALUES (?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
+) VALUES (?, 1, ?, ?)
+ON CONFLICT(singleton) DO UPDATE SET
+  id = excluded.id,
   config_json = excluded.config_json,
   updated_at = excluded.updated_at
 `;
@@ -22,8 +24,8 @@ ON CONFLICT(id) DO UPDATE SET
 /**
  * SQLite adapter for `ReportConfigurationRepository`.
  *
- * `get` returns the single global configuration. If more than one row is
- * present, the most recently updated record is returned.
+ * The schema allows zero or one row. Saving a configuration with a
+ * different id replaces the existing global record.
  */
 export class SqliteReportConfigurationRepository implements ReportConfigurationRepository {
   constructor(private readonly database: SqliteExecutor) {}
@@ -33,7 +35,6 @@ export class SqliteReportConfigurationRepository implements ReportConfigurationR
       const row = await this.database.getFirstAsync<ReportConfigurationRow>(
         `SELECT id, config_json, updated_at
          FROM report_configurations
-         ORDER BY updated_at DESC, id ASC
          LIMIT 1`,
       );
 

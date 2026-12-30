@@ -15,6 +15,7 @@ All notable changes to Logger are documented in this file.
 - Added the predefined unit catalogue, exact rational conversion arithmetic, unit conversion, aggregation and display-unit selection.
 - Added Expo SQLite `~58.0.20`, database connection initialization, and a versioned migration runner.
 - Added migration version 1, which creates the approved application tables and constraints.
+- Added migration version 2, which enforces a single global report configuration.
 - Added database-independent repository contracts.
 - Added SQLite adapters and row mappers for categories, activities and tracking fields.
 - Added SQLite adapters and row mappers for daily logs, field snapshots, sessions and session values.

@@ -1,4 +1,4 @@
-import { initialSchemaMigration } from '../migrations/001_initial_schema';
+import { migrations } from '../migrations';
 import { SqliteActivityRepository } from '../repositories/sqlite-activity-repository';
 import { SqliteCategoryRepository } from '../repositories/sqlite-category-repository';
 import { SqliteDailyLogRepository } from '../repositories/sqlite-daily-log-repository';
@@ -37,7 +37,9 @@ export interface OrganizationTestDatabase {
 export async function openOrganizationTestDatabase(): Promise<OrganizationTestDatabase> {
   const database = NodeSqliteExecutor.openMemory();
   await database.execAsync('PRAGMA foreign_keys = ON;');
-  await initialSchemaMigration.up(database);
+  for (const migration of migrations) {
+    await migration.up(database);
+  }
 
   return {
     database,

@@ -25,7 +25,6 @@ describe('initial schema migration', () => {
   const now = () => '2026-12-29T16:00:00.000Z';
 
   it('registers migration version 1 with a stable nonempty name', () => {
-    expect(migrations).toHaveLength(1);
     expect(migrations[0]).toBe(initialSchemaMigration);
     expect(initialSchemaMigration.version).toBe(1);
     expect(initialSchemaMigration.name.trim().length).toBeGreaterThan(0);
@@ -118,8 +117,8 @@ describe('initial schema migration', () => {
     const database = new FakeSqliteDatabase();
 
     await expect(runMigrations(database, migrations, { now })).resolves.toEqual({
-      version: 1,
-      appliedVersions: [1],
+      version: 2,
+      appliedVersions: [1, 2],
     });
     expect(database.statements.some((sql) => sql.includes('CREATE TABLE categories'))).toBe(true);
   });
@@ -133,7 +132,7 @@ describe('initial schema migration', () => {
     expect(
       database.statements.filter((sql) => sql.includes('CREATE TABLE categories')).length,
     ).toBe(1);
-    expect(database.getAppliedVersions()).toEqual([1]);
+    expect(database.getAppliedVersions()).toEqual([1, 2]);
   });
 
   it('does not record version 1 when the migration fails', async () => {

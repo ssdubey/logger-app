@@ -22,9 +22,9 @@ describe('initializeLoggerDatabase', () => {
       database as unknown as Awaited<ReturnType<typeof openDatabaseAsync>>,
     );
 
-    await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 1 });
+    await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 2 });
     expect(database.hasMetadataTable()).toBe(true);
-    expect(database.getAppliedVersions()).toEqual([1]);
+    expect(database.getAppliedVersions()).toEqual([1, 2]);
   });
 
   it('is safe to initialize more than once', async () => {
@@ -34,7 +34,7 @@ describe('initializeLoggerDatabase', () => {
     );
 
     await initializeLoggerDatabase();
-    await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 1 });
+    await expect(initializeLoggerDatabase()).resolves.toMatchObject({ schemaVersion: 2 });
     expect(openDatabaseAsyncMock).toHaveBeenCalledTimes(1);
     expect(
       database.statements.filter((sql) => sql.includes('CREATE TABLE categories')).length,

@@ -14,7 +14,7 @@ Milestone 2 establishes the domain and persistence foundation for Logger.
 
 The objective is to create a reliable, platform-independent data model that supports the approved PRD without requiring major schema changes when category management, daily logging, targets, reports and backup functionality are implemented.
 
-The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, migration version 1 of the application schema, repository contracts, and all 11 SQLite repository adapters are implemented. Transaction management and platform smoke tests remain pending.
+The architecture direction and consequential decisions recorded in Section 19 have been approved. Implementation is progressing incrementally. The domain foundation, numeric validation, common domain validation, injectable UUIDv4 generator and unit conversion foundation have been implemented and tested. SQLite initialization, the migration runner, the application schema through migration version 2, repository contracts, and all 11 SQLite repository adapters are implemented. Transaction management and platform smoke tests remain pending.
 
 ### 1.1 In scope
 
@@ -740,10 +740,11 @@ The precise normalization policy, including whitespace handling and Unicode case
 | Column | Type | Constraint / Purpose |
 |---|---|---|
 | id | TEXT | Primary key |
+| singleton | INTEGER | Required `1`; unique so at most one row exists |
 | config_json | TEXT | Required validated configuration |
 | updated_at | TEXT | Not null |
 
-A singleton default configuration is sufficient initially.
+The table stores zero or one global configuration. Saving a configuration with a different id replaces the existing row. Migration version 2 added the singleton constraint without editing version 1.
 
 ### 5.15 `undo_records`
 

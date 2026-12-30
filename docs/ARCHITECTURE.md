@@ -118,7 +118,7 @@ The navigation shell is implemented. Functional feature screens belong to later 
 
 ## 5. Domain, Data and Persistence Architecture
 
-**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, migration version 1 of the application schema, and repository contracts are implemented. All 11 SQLite repository adapters are implemented and integration-tested with Node `node:sqlite`. Transaction management and native Expo SQLite platform validation remain pending.
+**Status:** Architecture approved; domain foundation, validation, unit catalogue and conversion are implemented. Expo SQLite initialization, migration infrastructure, the application schema through migration version 2, and repository contracts are implemented. All 11 SQLite repository adapters are implemented and integration-tested with Node `node:sqlite`. Transaction management and native Expo SQLite platform validation remain pending.
 
 The detailed design is maintained in `docs/reference/Logger_Milestone_2_Architecture.md`.
 
@@ -189,7 +189,7 @@ Predefined unit conversions belong in the domain layer. Custom units remain inde
 - Initialization enables `PRAGMA foreign_keys = ON` and verifies the result, then requests and verifies `WAL` journal mode.
 - The migration runner creates the infrastructure table `schema_migrations` (`version`, `name`, `applied_at`). This table is not the application schema.
 - Registered migrations are validated, sorted by version, and applied only when pending. Each migration and its metadata insert run in `withExclusiveTransactionAsync`. Concurrent migration runs on the same connection are serialized, and applied versions are re-read inside the exclusive transaction so a migration cannot be applied twice.
-- Migration version 1, `initial_schema`, creates the 15 approved application tables. After a successful initialization the schema version is `1`. Populated `numeric_milli` columns are constrained to the approved stored integer range.
+- Migration version 1, `initial_schema`, creates the 15 approved application tables. Migration version 2, `report_configuration_singleton`, enforces zero or one global report-configuration row. After a successful initialization the schema version is `2`. Populated `numeric_milli` columns are constrained to the approved stored integer range.
 - Database initialization is not yet wired into application UI bootstrap.
 - iOS and Android SQLite smoke tests remain pending. Jest tests use a fake query surface and do not prove native Expo SQLite transaction behaviour.
 
@@ -228,7 +228,7 @@ Lookups return `null` when a record is absent. Persistence failures throw `Persi
 
 Normal activity, category and tracking-field lists exclude archived and deleted records. `listArchived` returns archived records that are not soft-deleted, and `listDeleted` returns soft-deleted records that have not been purged. `listEntriesByDate` and `listSessionsByDailyEntry` exclude soft-deleted records. `listDeletedEntries` and `listDeletedSessions` return those records for recovery. `listEntriesPurgeableAt` and `listSessionsPurgeableAt` return soft-deleted records whose retention deadline has passed. Lookups by id still return archived or deleted records.
 
-`ReportConfiguration` stores `updatedAt` only, matching `report_configurations`. `UndoRecord` includes `sequenceNumber` and `summary` as well as the versioned JSON payload. Boolean targets may be true or false.
+`ReportConfiguration` stores `updatedAt` only, matching `report_configurations`. The table holds at most one global record. Saving a configuration with a different id replaces that record. `UndoRecord` includes `sequenceNumber` and `summary` as well as the versioned JSON payload. Boolean targets may be true or false.
 
 ### 5.5 State management
 
@@ -346,6 +346,6 @@ The current implementation status is maintained in `docs/IMPLEMENTATION_STATUS.m
 
 Milestone 1 — Project Foundation is complete and verified.
 
-Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, migration version 1 of the application schema, repository contracts, and all 11 SQLite repository adapters are implemented. Adapter integration tests use Node `node:sqlite`. Transaction management and native SQLite platform validation remain pending.
+Milestone 2 — Architecture and Data Foundation has an approved design. Domain foundation and validation, the unit catalogue and conversion foundation, Expo SQLite initialization and migration infrastructure, the application schema through migration version 2, repository contracts, and all 11 SQLite repository adapters are implemented. Adapter integration tests use Node `node:sqlite`. Transaction management and native SQLite platform validation remain pending.
 
 Do not infer implementation completion from this architecture document.
