@@ -2,15 +2,41 @@ export type { Repositories, TransactionRunner } from './transaction';
 export { createCategoryWithActivity } from './use-cases/create-category-with-activity';
 export { loadActivitiesOverview } from './use-cases/load-activities-overview';
 export type { ActivitiesOverview } from './use-cases/load-activities-overview';
-export { loadActivityHierarchy } from './use-cases/load-activity-hierarchy';
-export type { ActivityHierarchy, CategoryTreeNode } from './use-cases/load-activity-hierarchy';
-export { createCategory, renameCategory } from './use-cases/category-use-cases';
-export type { CreateCategoryInput, RenameCategoryInput } from './use-cases/category-use-cases';
-export { createActivity, loadActivityDetail, renameActivity } from './use-cases/activity-use-cases';
+export {
+  collectDescendantCategoryIds,
+  flattenActivityHierarchy,
+  loadActivityHierarchy,
+} from './use-cases/load-activity-hierarchy';
+export type {
+  ActivityHierarchy,
+  CategoryTreeNode,
+  FlatHierarchyItem,
+} from './use-cases/load-activity-hierarchy';
+export {
+  createCategory,
+  moveCategory,
+  renameCategory,
+  reorderCategories,
+} from './use-cases/category-use-cases';
+export type {
+  CreateCategoryInput,
+  MoveCategoryInput,
+  RenameCategoryInput,
+  ReorderCategoriesInput,
+} from './use-cases/category-use-cases';
+export {
+  createActivity,
+  loadActivityDetail,
+  moveActivity,
+  renameActivity,
+  reorderActivities,
+} from './use-cases/activity-use-cases';
 export type {
   ActivityDetail,
   CreateActivityInput,
+  MoveActivityInput,
   RenameActivityInput,
+  ReorderActivitiesInput,
   TrackingFieldDraft,
 } from './use-cases/activity-use-cases';
 export {

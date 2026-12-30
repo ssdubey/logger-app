@@ -2,7 +2,11 @@ import type { Activity, TrackingField } from '../../../domain/entities';
 import type { TrackingFieldType } from '../../../domain/enums';
 import { DomainValidationError } from '../../../domain/errors/domain-validation-error';
 import type { IdGenerator } from '../../../domain/ports';
-import { normalizeRequiredName, normalizeTrackingFieldUnit } from '../../../domain/validation';
+import {
+  assertExactReorderSet,
+  normalizeRequiredName,
+  normalizeTrackingFieldUnit,
+} from '../../../domain/validation';
 import type { UnitReference, UtcTimestamp } from '../../../domain/value-objects';
 import type { Repositories, TransactionRunner } from '../transaction';
 
@@ -21,6 +25,16 @@ export interface CreateActivityInput {
 export interface RenameActivityInput {
   readonly id: string;
   readonly name: string;
+}
+
+export interface MoveActivityInput {
+  readonly id: string;
+  readonly destinationCategoryId: string | null;
+}
+
+export interface ReorderActivitiesInput {
+  readonly categoryId: string | null;
+  readonly orderedActivityIds: readonly string[];
 }
 
 export interface ActivityDetail {
@@ -146,5 +160,95 @@ export async function renameActivity(
 
     await repositories.activities.save(updated);
     return updated;
+  });
+}
+
+/**
+ * Moves an existing active activity to the root level or under an active
+ * category without modifying its ID, name, creation timestamp, or fields.
+ */
+export async function moveActivity(
+  transactions: TransactionRunner,
+  input: MoveActivityInput,
+  now: () => UtcTimestamp = () => new Date().toISOString(),
+): Promise<Activity> {
+  const timestamp = now();
+
+  return transactions.run(async (repositories) => {
+    const existing = await repositories.activities.findById(input.id);
+    if (existing === null || existing.archivedAt !== null || existing.deletedAt !== null) {
+      throw new DomainValidationError(
+        'Activity was not found or is inactive.',
+        'ACTIVITY_NOT_FOUND',
+      );
+    }
+
+    if (existing.categoryId === input.destinationCategoryId) {
+      return existing;
+    }
+
+    if (input.destinationCategoryId !== null) {
+      const destination = await repositories.categories.findById(input.destinationCategoryId);
+      if (
+        destination === null ||
+        destination.archivedAt !== null ||
+        destination.deletedAt !== null
+      ) {
+        throw new DomainValidationError(
+          'Selected destination category does not exist or is inactive.',
+          'INVALID_PARENT_CATEGORY',
+        );
+      }
+    }
+
+    const destinationSiblings = await repositories.activities.listByCategory(
+      input.destinationCategoryId,
+    );
+    const updated: Activity = {
+      ...existing,
+      categoryId: input.destinationCategoryId,
+      sortOrder: nextSortOrder(destinationSiblings),
+      updatedAt: timestamp,
+    };
+
+    await repositories.activities.save(updated);
+    return updated;
+  });
+}
+
+/**
+ * Atomically updates sort orders for all active sibling activities under a category.
+ */
+export async function reorderActivities(
+  transactions: TransactionRunner,
+  input: ReorderActivitiesInput,
+  now: () => UtcTimestamp = () => new Date().toISOString(),
+): Promise<readonly Activity[]> {
+  const timestamp = now();
+
+  return transactions.run(async (repositories) => {
+    const existing = await repositories.activities.listByCategory(input.categoryId);
+    const byId = new Map(existing.map((activity) => [activity.id, activity]));
+
+    assertExactReorderSet(
+      existing.map((activity) => activity.id),
+      input.orderedActivityIds,
+      'activities',
+    );
+
+    const updatedActivities: Activity[] = [];
+    for (let index = 0; index < input.orderedActivityIds.length; index += 1) {
+      const id = input.orderedActivityIds[index]!;
+      const activity = byId.get(id)!;
+      const updated: Activity = {
+        ...activity,
+        sortOrder: index,
+        updatedAt: timestamp,
+      };
+      await repositories.activities.save(updated);
+      updatedActivities.push(updated);
+    }
+
+    return updatedActivities;
   });
 }

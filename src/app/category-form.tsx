@@ -10,10 +10,16 @@ import {
   View,
 } from 'react-native';
 
+import type { Category } from '@/domain/entities';
 import { strings } from '@/localization';
 import { useAppDependencies } from '@/providers';
-import { createCategory, loadActivityHierarchy, renameCategory } from '@/services/application';
-import type { Category } from '@/domain/entities';
+import {
+  collectDescendantCategoryIds,
+  createCategory,
+  loadActivityHierarchy,
+  moveCategory,
+  renameCategory,
+} from '@/services/application';
 import { useAppTheme } from '@/theme';
 
 export default function CategoryFormScreen() {
@@ -27,6 +33,7 @@ export default function CategoryFormScreen() {
   const appDependencies = useAppDependencies();
 
   const [name, setName] = useState('');
+  const [originalParentId, setOriginalParentId] = useState<string | null>(initialParentId);
   const [parentId, setParentId] = useState<string | null>(initialParentId);
   const [allCategories, setAllCategories] = useState<readonly Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,6 +50,12 @@ export default function CategoryFormScreen() {
 
     void (async () => {
       try {
+        const hierarchy = await loadActivityHierarchy(repositories);
+        if (!isMounted) {
+          return;
+        }
+        setAllCategories(hierarchy.allCategories);
+
         if (isEditing && params.id) {
           const category = await repositories.categories.findById(params.id);
           if (!isMounted) {
@@ -53,13 +66,8 @@ export default function CategoryFormScreen() {
           } else {
             setName(category.name);
             setParentId(category.parentId);
+            setOriginalParentId(category.parentId);
           }
-        } else {
-          const hierarchy = await loadActivityHierarchy(repositories);
-          if (!isMounted) {
-            return;
-          }
-          setAllCategories(hierarchy.allCategories);
         }
       } catch (loadError) {
         if (isMounted) {
@@ -88,6 +96,9 @@ export default function CategoryFormScreen() {
       const { transactions, idGenerator } = appDependencies.dependencies;
       if (isEditing && params.id) {
         await renameCategory(transactions, { id: params.id, name });
+        if (parentId !== originalParentId) {
+          await moveCategory(transactions, { id: params.id, destinationParentId: parentId });
+        }
       } else {
         await createCategory(transactions, idGenerator, { name, parentId });
       }
@@ -102,6 +113,12 @@ export default function CategoryFormScreen() {
       setSaving(false);
     }
   };
+
+  const excludedIds =
+    isEditing && params.id
+      ? collectDescendantCategoryIds(allCategories, params.id)
+      : new Set<string>();
+  const availableParents = allCategories.filter((category) => !excludedIds.has(category.id));
 
   return (
     <>
@@ -144,67 +161,65 @@ export default function CategoryFormScreen() {
             />
           </View>
 
-          {!isEditing ? (
-            <View style={{ gap: spacing.xs }}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>
-                {strings.activities.categoryForm.parentLabel}
-              </Text>
-              <View style={styles.chipGroup}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: parentId === null }}
-                  onPress={() => setParentId(null)}
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: parentId === null ? colors.tint : colors.border,
-                      backgroundColor: parentId === null ? colors.tint : colors.surface,
-                      paddingVertical: spacing.xs,
-                      paddingHorizontal: spacing.sm,
-                    },
-                  ]}
+          <View style={{ gap: spacing.xs }}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {strings.activities.categoryForm.parentLabel}
+            </Text>
+            <View style={styles.chipGroup}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: parentId === null }}
+                onPress={() => setParentId(null)}
+                style={[
+                  styles.chip,
+                  {
+                    borderColor: parentId === null ? colors.tint : colors.border,
+                    backgroundColor: parentId === null ? colors.tint : colors.surface,
+                    paddingVertical: spacing.xs,
+                    paddingHorizontal: spacing.sm,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: parentId === null ? '#FFFFFF' : colors.textPrimary,
+                    fontSize: 14,
+                  }}
                 >
-                  <Text
-                    style={{
-                      color: parentId === null ? '#FFFFFF' : colors.textPrimary,
-                      fontSize: 14,
-                    }}
+                  {strings.activities.categoryForm.rootOption}
+                </Text>
+              </Pressable>
+              {availableParents.map((category) => {
+                const selected = parentId === category.id;
+                return (
+                  <Pressable
+                    key={category.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setParentId(category.id)}
+                    style={[
+                      styles.chip,
+                      {
+                        borderColor: selected ? colors.tint : colors.border,
+                        backgroundColor: selected ? colors.tint : colors.surface,
+                        paddingVertical: spacing.xs,
+                        paddingHorizontal: spacing.sm,
+                      },
+                    ]}
                   >
-                    {strings.activities.categoryForm.rootOption}
-                  </Text>
-                </Pressable>
-                {allCategories.map((category) => {
-                  const selected = parentId === category.id;
-                  return (
-                    <Pressable
-                      key={category.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => setParentId(category.id)}
-                      style={[
-                        styles.chip,
-                        {
-                          borderColor: selected ? colors.tint : colors.border,
-                          backgroundColor: selected ? colors.tint : colors.surface,
-                          paddingVertical: spacing.xs,
-                          paddingHorizontal: spacing.sm,
-                        },
-                      ]}
+                    <Text
+                      style={{
+                        color: selected ? '#FFFFFF' : colors.textPrimary,
+                        fontSize: 14,
+                      }}
                     >
-                      <Text
-                        style={{
-                          color: selected ? '#FFFFFF' : colors.textPrimary,
-                          fontSize: 14,
-                        }}
-                      >
-                        {category.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                      {category.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
-          ) : null}
+          </View>
 
           {error ? <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text> : null}
 

@@ -24,6 +24,7 @@ import {
   deleteTrackingField,
   loadActivityDetail,
   loadActivityHierarchy,
+  moveActivity,
   renameActivity,
   reorderTrackingFields,
   updateTrackingField,
@@ -56,6 +57,7 @@ export default function ActivityFormScreen() {
   const appDependencies = useAppDependencies();
 
   const [name, setName] = useState('');
+  const [originalCategoryId, setOriginalCategoryId] = useState<string | null>(initialCategoryId);
   const [categoryId, setCategoryId] = useState<string | null>(initialCategoryId);
   const [allCategories, setAllCategories] = useState<readonly Category[]>([]);
   const [persistedFields, setPersistedFields] = useState<readonly TrackingField[]>([]);
@@ -88,6 +90,12 @@ export default function ActivityFormScreen() {
     let isMounted = true;
     void (async () => {
       try {
+        const hierarchy = await loadActivityHierarchy(appDependencies.dependencies.repositories);
+        if (!isMounted) {
+          return;
+        }
+        setAllCategories(hierarchy.allCategories);
+
         if (isEditing && params.id) {
           const detail = await loadActivityDetail(
             appDependencies.dependencies.repositories,
@@ -98,13 +106,8 @@ export default function ActivityFormScreen() {
           }
           setName(detail.activity.name);
           setCategoryId(detail.activity.categoryId);
+          setOriginalCategoryId(detail.activity.categoryId);
           setPersistedFields(detail.fields);
-        } else {
-          const hierarchy = await loadActivityHierarchy(appDependencies.dependencies.repositories);
-          if (!isMounted) {
-            return;
-          }
-          setAllCategories(hierarchy.allCategories);
         }
       } catch (loadError) {
         if (isMounted) {
@@ -133,6 +136,9 @@ export default function ActivityFormScreen() {
       const { transactions, idGenerator } = appDependencies.dependencies;
       if (isEditing && params.id) {
         await renameActivity(transactions, { id: params.id, name });
+        if (categoryId !== originalCategoryId) {
+          await moveActivity(transactions, { id: params.id, destinationCategoryId: categoryId });
+        }
       } else {
         await createActivity(transactions, idGenerator, {
           name,
@@ -319,67 +325,65 @@ export default function ActivityFormScreen() {
             />
           </View>
 
-          {!isEditing ? (
-            <View style={{ gap: spacing.xs }}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>
-                {strings.activities.activityForm.parentLabel}
-              </Text>
-              <View style={styles.chipGroup}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: categoryId === null }}
-                  onPress={() => setCategoryId(null)}
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: categoryId === null ? colors.tint : colors.border,
-                      backgroundColor: categoryId === null ? colors.tint : colors.surface,
-                      paddingVertical: spacing.xs,
-                      paddingHorizontal: spacing.sm,
-                    },
-                  ]}
+          <View style={{ gap: spacing.xs }}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {strings.activities.activityForm.parentLabel}
+            </Text>
+            <View style={styles.chipGroup}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: categoryId === null }}
+                onPress={() => setCategoryId(null)}
+                style={[
+                  styles.chip,
+                  {
+                    borderColor: categoryId === null ? colors.tint : colors.border,
+                    backgroundColor: categoryId === null ? colors.tint : colors.surface,
+                    paddingVertical: spacing.xs,
+                    paddingHorizontal: spacing.sm,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: categoryId === null ? '#FFFFFF' : colors.textPrimary,
+                    fontSize: 14,
+                  }}
                 >
-                  <Text
-                    style={{
-                      color: categoryId === null ? '#FFFFFF' : colors.textPrimary,
-                      fontSize: 14,
-                    }}
+                  {strings.activities.activityForm.rootOption}
+                </Text>
+              </Pressable>
+              {allCategories.map((category) => {
+                const selected = categoryId === category.id;
+                return (
+                  <Pressable
+                    key={category.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setCategoryId(category.id)}
+                    style={[
+                      styles.chip,
+                      {
+                        borderColor: selected ? colors.tint : colors.border,
+                        backgroundColor: selected ? colors.tint : colors.surface,
+                        paddingVertical: spacing.xs,
+                        paddingHorizontal: spacing.sm,
+                      },
+                    ]}
                   >
-                    {strings.activities.activityForm.rootOption}
-                  </Text>
-                </Pressable>
-                {allCategories.map((category) => {
-                  const selected = categoryId === category.id;
-                  return (
-                    <Pressable
-                      key={category.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => setCategoryId(category.id)}
-                      style={[
-                        styles.chip,
-                        {
-                          borderColor: selected ? colors.tint : colors.border,
-                          backgroundColor: selected ? colors.tint : colors.surface,
-                          paddingVertical: spacing.xs,
-                          paddingHorizontal: spacing.sm,
-                        },
-                      ]}
+                    <Text
+                      style={{
+                        color: selected ? '#FFFFFF' : colors.textPrimary,
+                        fontSize: 14,
+                      }}
                     >
-                      <Text
-                        style={{
-                          color: selected ? '#FFFFFF' : colors.textPrimary,
-                          fontSize: 14,
-                        }}
-                      >
-                        {category.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                      {category.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
-          ) : null}
+          </View>
 
           <View style={{ gap: spacing.sm }}>
             <View style={styles.sectionHeaderRow}>

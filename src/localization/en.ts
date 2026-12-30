@@ -50,6 +50,12 @@ export const en = {
     delete: 'Delete',
     moveUp: 'Up',
     moveDown: 'Down',
+    expand: 'Expand',
+    collapse: 'Collapse',
+    hierarchyView: 'Hierarchy',
+    flatView: 'Flat',
+    categoryBadge: 'Category',
+    activityBadge: 'Activity',
     saving: 'Saving…',
     categoryForm: {
       createTitle: 'New Category',

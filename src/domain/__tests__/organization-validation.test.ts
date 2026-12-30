@@ -1,5 +1,11 @@
 import { DomainValidationError } from '../errors/domain-validation-error';
-import { assertSortOrder, normalizeRequiredName, normalizeTrackingFieldUnit } from '../validation';
+import {
+  assertExactReorderSet,
+  assertSortOrder,
+  assertValidCategoryMove,
+  normalizeRequiredName,
+  normalizeTrackingFieldUnit,
+} from '../validation';
 
 describe('organization validation', () => {
   describe('normalizeRequiredName', () => {
@@ -51,6 +57,35 @@ describe('organization validation', () => {
         normalizeTrackingFieldUnit('numeric', { kind: 'predefined', code: 'unknown.unit' }),
       ).toThrow(DomainValidationError);
       expect(() => normalizeTrackingFieldUnit('numeric', { kind: 'custom', label: '   ' })).toThrow(
+        DomainValidationError,
+      );
+    });
+  });
+
+  describe('hierarchy validation', () => {
+    it('allows valid moves and rejects self-parent or descendant moves', () => {
+      const parentById = new Map<string, string | null>([
+        ['a', null],
+        ['b', 'a'],
+        ['c', 'b'],
+        ['d', null],
+      ]);
+
+      expect(() => assertValidCategoryMove('b', null, parentById)).not.toThrow();
+      expect(() => assertValidCategoryMove('b', 'd', parentById)).not.toThrow();
+      expect(() => assertValidCategoryMove('a', 'a', parentById)).toThrow(DomainValidationError);
+      expect(() => assertValidCategoryMove('a', 'c', parentById)).toThrow(DomainValidationError);
+    });
+
+    it('validates exact sibling sets for reordering', () => {
+      expect(() => assertExactReorderSet(['a', 'b'], ['b', 'a'], 'categories')).not.toThrow();
+      expect(() => assertExactReorderSet(['a', 'b'], ['a'], 'categories')).toThrow(
+        DomainValidationError,
+      );
+      expect(() => assertExactReorderSet(['a', 'b'], ['a', 'a'], 'categories')).toThrow(
+        DomainValidationError,
+      );
+      expect(() => assertExactReorderSet(['a', 'b'], ['a', 'c'], 'categories')).toThrow(
         DomainValidationError,
       );
     });

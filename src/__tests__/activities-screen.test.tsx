@@ -161,6 +161,78 @@ describe('ActivitiesScreen', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/activity-form', params: { id: 'act-1' } });
   });
 
+  it('supports expanding/collapsing categories and switching to flat view', async () => {
+    const initialize = jest.fn().mockResolvedValue(
+      createDependencies({
+        categoriesByParent: {
+          root: [
+            {
+              id: 'cat-1',
+              parentId: null,
+              name: 'Health',
+              sortOrder: 0,
+              archivedAt: null,
+              deletedAt: null,
+              createdAt: TIMESTAMP,
+              updatedAt: TIMESTAMP,
+            },
+          ],
+          'cat-1': [
+            {
+              id: 'cat-2',
+              parentId: 'cat-1',
+              name: 'Cardio',
+              sortOrder: 0,
+              archivedAt: null,
+              deletedAt: null,
+              createdAt: TIMESTAMP,
+              updatedAt: TIMESTAMP,
+            },
+          ],
+        },
+        activitiesByCategory: {
+          'cat-2': [
+            {
+              id: 'act-1',
+              categoryId: 'cat-2',
+              name: 'Running',
+              sortOrder: 0,
+              archivedAt: null,
+              deletedAt: null,
+              createdAt: TIMESTAMP,
+              updatedAt: TIMESTAMP,
+            },
+          ],
+        },
+      }),
+    );
+
+    await render(
+      <AppDependenciesProvider initialize={initialize}>
+        <ActivitiesScreen />
+      </AppDependenciesProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Cardio')).toBeTruthy();
+      expect(screen.getByText('Running')).toBeTruthy();
+    });
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: `${strings.activities.collapse} Health` }),
+    );
+    expect(screen.queryByText('Cardio')).toBeNull();
+    expect(screen.queryByText('Running')).toBeNull();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: `${strings.activities.expand} Health` }),
+    );
+    expect(screen.getByText('Cardio')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: strings.activities.flatView }));
+    expect(screen.getByText('Activity · Health / Cardio')).toBeTruthy();
+  });
+
   it('renders error state on database init failure and retries cleanly', async () => {
     const initialize = jest
       .fn()

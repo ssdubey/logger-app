@@ -1,7 +1,11 @@
 import type { Category } from '../../../domain/entities';
 import { DomainValidationError } from '../../../domain/errors/domain-validation-error';
 import type { IdGenerator } from '../../../domain/ports';
-import { normalizeRequiredName } from '../../../domain/validation';
+import {
+  assertExactReorderSet,
+  assertValidCategoryMove,
+  normalizeRequiredName,
+} from '../../../domain/validation';
 import type { UtcTimestamp } from '../../../domain/value-objects';
 import type { TransactionRunner } from '../transaction';
 
@@ -13,6 +17,16 @@ export interface CreateCategoryInput {
 export interface RenameCategoryInput {
   readonly id: string;
   readonly name: string;
+}
+
+export interface MoveCategoryInput {
+  readonly id: string;
+  readonly destinationParentId: string | null;
+}
+
+export interface ReorderCategoriesInput {
+  readonly parentId: string | null;
+  readonly orderedCategoryIds: readonly string[];
 }
 
 function nextSortOrder(existing: readonly { readonly sortOrder: number }[]): number {
@@ -87,5 +101,110 @@ export async function renameCategory(
 
     await repositories.categories.save(updated);
     return updated;
+  });
+}
+
+/**
+ * Moves an existing active category to the root level or under another active
+ * category while preserving its ID, name, creation timestamp, and descendants.
+ */
+export async function moveCategory(
+  transactions: TransactionRunner,
+  input: MoveCategoryInput,
+  now: () => UtcTimestamp = () => new Date().toISOString(),
+): Promise<Category> {
+  const timestamp = now();
+
+  return transactions.run(async (repositories) => {
+    const existing = await repositories.categories.findById(input.id);
+    if (existing === null || existing.archivedAt !== null || existing.deletedAt !== null) {
+      throw new DomainValidationError(
+        'Category was not found or is inactive.',
+        'CATEGORY_NOT_FOUND',
+      );
+    }
+
+    if (existing.parentId === input.destinationParentId) {
+      return existing;
+    }
+
+    if (input.destinationParentId !== null) {
+      const parentById = new Map<string, string | null>();
+      let cursor: string | null = input.destinationParentId;
+
+      while (cursor !== null) {
+        if (cursor === input.id) {
+          parentById.set(cursor, existing.parentId);
+          break;
+        }
+        if (parentById.has(cursor)) {
+          break;
+        }
+        const candidate = await repositories.categories.findById(cursor);
+        if (candidate === null || candidate.archivedAt !== null || candidate.deletedAt !== null) {
+          if (cursor === input.destinationParentId) {
+            throw new DomainValidationError(
+              'Selected destination category does not exist or is inactive.',
+              'INVALID_PARENT_CATEGORY',
+            );
+          }
+          break;
+        }
+        parentById.set(candidate.id, candidate.parentId);
+        cursor = candidate.parentId;
+      }
+
+      assertValidCategoryMove(input.id, input.destinationParentId, parentById);
+    }
+
+    const destinationSiblings = await repositories.categories.listChildren(
+      input.destinationParentId,
+    );
+    const updated: Category = {
+      ...existing,
+      parentId: input.destinationParentId,
+      sortOrder: nextSortOrder(destinationSiblings),
+      updatedAt: timestamp,
+    };
+
+    await repositories.categories.save(updated);
+    return updated;
+  });
+}
+
+/**
+ * Atomically updates sort orders for all active sibling categories under a parent.
+ */
+export async function reorderCategories(
+  transactions: TransactionRunner,
+  input: ReorderCategoriesInput,
+  now: () => UtcTimestamp = () => new Date().toISOString(),
+): Promise<readonly Category[]> {
+  const timestamp = now();
+
+  return transactions.run(async (repositories) => {
+    const existing = await repositories.categories.listChildren(input.parentId);
+    const byId = new Map(existing.map((category) => [category.id, category]));
+
+    assertExactReorderSet(
+      existing.map((category) => category.id),
+      input.orderedCategoryIds,
+      'categories',
+    );
+
+    const updatedCategories: Category[] = [];
+    for (let index = 0; index < input.orderedCategoryIds.length; index += 1) {
+      const id = input.orderedCategoryIds[index]!;
+      const category = byId.get(id)!;
+      const updated: Category = {
+        ...category,
+        sortOrder: index,
+        updatedAt: timestamp,
+      };
+      await repositories.categories.save(updated);
+      updatedCategories.push(updated);
+    }
+
+    return updatedCategories;
   });
 }

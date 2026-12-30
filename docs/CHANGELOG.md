@@ -2,7 +2,15 @@
 
 All notable changes to Logger are documented in this file.
 
-## [Unreleased] — Milestone 3 (Steps 3.1 & 3.2)
+## [Unreleased] — Milestone 3 (Steps 3.1, 3.2 & 3.3)
+
+### Added (Step 3.3 — Hierarchy Organisation and Navigation)
+
+- Added domain hierarchy validation (`src/domain/validation/hierarchy.ts`): `assertValidCategoryMove` and `assertExactReorderSet`.
+- Added application use cases: `moveCategory` (rejecting self/descendant cycles), `reorderCategories`, `moveActivity` (preserving tracking fields), `reorderActivities`, `flattenActivityHierarchy`, and `collectDescendantCategoryIds`.
+- Updated `src/app/(tabs)/activities.tsx` with local expand/collapse state, Up/Down manual sibling ordering, and Hierarchy / Flat view toggle displaying full category paths.
+- Updated `src/app/category-form.tsx` and `src/app/activity-form.tsx` to allow moving existing categories and activities between parents when editing.
+- Added domain, Node SQLite integration, and UI tests for expand/collapse, moves, cycle rejection, reordering, rollback, and flat-view path display.
 
 ### Added (Step 3.2 — Category, Activity and Tracking-Field CRUD)
 
